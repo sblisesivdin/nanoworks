@@ -5552,7 +5552,11 @@ class dftsolve:
         #Start Density calc
         time41 = time.time()
         parprint("Starting All-electron density calculation...")
-        calc = self.engine.load_gpaw_calc(self.struct+'-GROUND-GPAW-Result-State.gpw', txt=self.struct+'-EDENSITY-GPAW-Log-Calculation.txt')
+        calc = self.engine.load_gpaw_calc(
+            self.struct+'-GROUND-GPAW-Result-State.gpw',
+            hybrid=self.engine.is_hybrid(self.XC_calc),
+            txt=self.struct+'-EDENSITY-GPAW-Log-Calculation.txt',
+        )
         self.bulk_configuration = _gpaw_saved_reference_atoms(
             calc, self.Spin_calc, self.bulk_configuration,
         )

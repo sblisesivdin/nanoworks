@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Preserve the existing hybrid GPAW calculator policy when loading ground states for electron-density export.
+
 - Check the requested GPAW MPI process count and ASE communicator in launched calculation processes before loading calculation inputs.
 
 - Preserve explicit GPAW MPI backend choices, allow GPAW to select its default when unset, and reject contradictory multi-process serial requests.
