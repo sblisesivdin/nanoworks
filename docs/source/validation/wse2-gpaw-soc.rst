@@ -63,7 +63,11 @@ mixes the spin components in the postprocessed eigenstates.
 
 Nanoworks uses GPAW's ``soc_eigenstates`` after the scalar-relativistic
 calculation. This diagonalizes the SOC Hamiltonian in the scalar-state
-basis without making the density self-consistent with SOC. See the
+basis without making the density self-consistent with SOC. Nanoworks
+retains the historical non-ZORA approximation in both GPAW SOC band and
+DOS postprocessing, including versions exposing the new ZORA argument.
+This preserves the intended method; numerical comparisons across engine
+versions still require validation. See the
 `GPAW SOC tutorial
 <https://gpaw.readthedocs.io/tutorialsexercises/electronic/spinorbit/spinorbit.html>`_.
 Consequently, the SOC run's ordinary SCF and band-stage logs still print

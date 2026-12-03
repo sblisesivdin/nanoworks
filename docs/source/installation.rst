@@ -347,6 +347,16 @@ repository directory in an activated environment:
 GPAW and should not be used for a QE-only environment. Quote extras to prevent
 shell glob expansion. Add ``--no-cache-dir`` if you need to bypass pip's cache.
 
+For GPAW 26.11.0, use Python 3.11 or newer, ASE 3.29.0 or newer, and a
+C++17-capable compiler. GPAW 26.7.0 requires Python 3.10 or newer and
+ASE 3.29.0 or newer. These are upstream requirements (see the
+`GPAW release notes <https://gpaw.readthedocs.io/releasenotes.html>`_),
+not a statement that every Nanoworks workflow has been validated with
+those versions. Python dependency resolution selects a compatible
+GPAW release where available; use Python 3.11 or newer for the 26.11
+target. QE-only users do not need to satisfy GPAW's additional
+requirements. The base dependency bounds are unchanged.
+
 The MD extra installs ASAP3 and kimpy. Its LAMMPS backend also requires the
 LAMMPS executable; the Debian/Ubuntu installer includes it when MD is selected.
 The ML extra installs PyTorch, MACE, CHGNet and SevenNet. Engine extras do not

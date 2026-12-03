@@ -56,7 +56,10 @@ class TestGPAWDOSWorkflow(unittest.TestCase):
         self.solver.config = types.SimpleNamespace()
 
     def run_dos(self):
-        with patch.dict(sys.modules, {'gpaw': types.ModuleType('gpaw'), 'gpaw.dos': self.gpaw_dos}), \
+        spin_module = types.ModuleType('gpaw.spinorbit')
+        spin_module.soc_eigenstates = lambda calc: None  # pre-ZORA API
+        with patch.dict(sys.modules, {'gpaw': types.ModuleType('gpaw'), 'gpaw.dos': self.gpaw_dos,
+                                     'gpaw.spinorbit': spin_module}), \
                 patch.object(self.module, 'world', types.SimpleNamespace(rank=1)), \
                 patch.object(self.module, 'paropen', open), \
                 patch.object(self.module, 'parprint'), \

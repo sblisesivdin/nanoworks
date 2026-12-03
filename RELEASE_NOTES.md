@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Preserve the historical non-ZORA SOC approximation in GPAW band and DOS postprocessing across the new SOC API, and clarify GPAW-specific installation requirements.
+
 - Preserve the existing hybrid GPAW calculator policy when loading ground states for electron-density export.
 
 - Check the requested GPAW MPI process count and ASE communicator in launched calculation processes before loading calculation inputs.

@@ -245,6 +245,8 @@ from nanoworks.engine import (
     resolve_calculation_stages,
     resolve_initial_magnetic_moments,
     resolve_gpaw_optical_blocks,
+    gpaw_soc_eigenstates,
+    create_gpaw_dos_calculator,
     validate_gpaw_mpi_world,
     resolve_stage_kpoint_settings,
     load_engine_module,
@@ -3149,11 +3151,9 @@ class dftsolve:
         if ef is None or not np.isfinite(ef):
             raise ValueError('GPAW DOS requires a finite Fermi-level reference.')
 
-        from gpaw.dos import DOSCalculator
         # Use the DOS-stage eigenvalues, k-point grid and projector weights.
         # Hybrid preparation deliberately returns the converged ground state.
-        rawdos = DOSCalculator.from_calculator(
-            calc, soc=self.SOC_calc, theta=0.0, phi=0.0, shift_fermi_level=False)
+        rawdos = create_gpaw_dos_calculator(calc, soc=self.SOC_calc)
 
         if self.SOC_calc:
             parprint("Calculating Total DOS with Spin-Orbit Coupling...")
@@ -5318,9 +5318,8 @@ class dftsolve:
             self.struct + '-BAND-GPAW-Result-KPath.dat', distances, special_distances, labels))
 
         if self.SOC_calc:
-            from gpaw.spinorbit import soc_eigenstates
             parprint("Applying Spin-Orbit Coupling to Band Structure...")
-            soc = soc_eigenstates(calc)
+            soc = gpaw_soc_eigenstates(calc)
             eps_skn = np.array([np.real(soc.eigenvalues())]) - ef
             # SOC eigenstates mix the collinear spin channels.
             spin_labels = None

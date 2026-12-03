@@ -58,6 +58,37 @@ def validate_gpaw_mpi_world(expected):
         )
 
 
+def gpaw_soc_eigenstates(calc, **kwargs):
+    """Retain the historical non-ZORA SOC method across GPAW releases."""
+    from inspect import signature
+    from gpaw.spinorbit import soc_eigenstates
+
+    if 'zora' in signature(soc_eigenstates).parameters:
+        kwargs['zora'] = False
+    return soc_eigenstates(calc, **kwargs)
+
+
+def create_gpaw_dos_calculator(calc, soc=False):
+    """Use the same SOC approximation for DOS and band postprocessing."""
+    from gpaw.dos import DOSCalculator
+
+    if soc:
+        from inspect import signature
+        from gpaw.spinorbit import soc_eigenstates
+
+        if 'zora' in signature(soc_eigenstates).parameters:
+            # The newer convenience factory enables ZORA internally. Construct
+            # the DOS from explicitly selected non-ZORA eigenstates instead.
+            wfs = gpaw_soc_eigenstates(calc, theta=0.0, phi=0.0)
+            kwargs = {'shift_fermi_level': False}
+            if 'comm' in signature(DOSCalculator).parameters:
+                kwargs['comm'] = calc.comm
+            return DOSCalculator(wfs, calc.setups, calc.atoms.cell, **kwargs)
+
+    return DOSCalculator.from_calculator(
+        calc, soc=soc, theta=0.0, phi=0.0, shift_fermi_level=False)
+
+
 def resolve_gpaw_optical_blocks(nblocks, world_size):
     """Resolve RPA matrix distribution under the actual optical MPI world."""
     if isinstance(world_size, bool) or not isinstance(world_size, Integral) or world_size < 1:
