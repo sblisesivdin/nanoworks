@@ -140,6 +140,12 @@ def build_gpaw_process_command(
             *filtered_args,
         ]
 
+    if parallel > 1 and os.environ.get('GPAW_MPI_BACKEND') == 'serial':
+        raise RuntimeError(
+            'GPAW_MPI_BACKEND=serial cannot be used with multiple MPI processes. '
+            'Unset it or choose cgpaw or mpi4py.'
+        )
+
     mpi_exe = (
         shutil.which('mpiexec')
         or shutil.which('mpirun')
@@ -209,13 +215,7 @@ def restart_gpaw_with_mpi(
     child_env = os.environ.copy()
     child_env[STARTUP_BANNER_ENV] = '1'
 
-    # "gpaw python" configures the GPAW MPI backend itself.
-    # Do not pass the backend selected for the original serial
-    # Nanoworks process to the MPI child processes.
-    child_env.pop(
-        'GPAW_MPI_BACKEND',
-        None,
-    )
+    # GPAW chooses its own backend unless the user explicitly selects one.
 
     os.execvpe(
         cmd[0],
@@ -233,11 +233,6 @@ sys.argv = [
     sys.argv[0],
     *FILTERED_ARGS,
 ]
-
-# Since gpaw-python is removed, the standard python interpreter needs this 
-# environment variable to enable MPI parallelization when imported as a library.
-if "GPAW_MPI_BACKEND" not in os.environ:
-    os.environ["GPAW_MPI_BACKEND"] = "cgpaw" # or "mpi4py"
 
 import getopt, time
 import textwrap
@@ -7095,12 +7090,6 @@ def run_gpaw_stage_processes(
         child_env['VECLIB_MAXIMUM_THREADS'] = '1'
         child_env['NUMEXPR_NUM_THREADS'] = '1'
         child_env['OMP_DYNAMIC'] = 'FALSE'
-
-        if parallel is not None:
-            child_env.pop(
-                'GPAW_MPI_BACKEND',
-                None,
-            )
 
         parprint(
             "Starting GPAW "

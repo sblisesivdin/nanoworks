@@ -113,6 +113,12 @@ def create_parser():
 
 def build_gpaw_mpi_command(parallel_cores, args):
     """Build the GPAW MPI restart command for dftconverge."""
+    if parallel_cores > 1 and os.environ.get('GPAW_MPI_BACKEND') == 'serial':
+        raise RuntimeError(
+            'GPAW_MPI_BACKEND=serial cannot be used with multiple MPI processes. '
+            'Unset it or choose cgpaw or mpi4py.'
+        )
+
     mpi_executable = (
         shutil.which('mpiexec')
         or shutil.which('mpirun')
@@ -158,7 +164,6 @@ def restart_gpaw_with_mpi(parallel_cores, args):
     command = build_gpaw_mpi_command(parallel_cores, args)
     child_environment = os.environ.copy()
     child_environment[GPAW_MPI_ENV] = '1'
-    child_environment.pop('GPAW_MPI_BACKEND', None)
 
     for variable in (
         'OMP_NUM_THREADS',

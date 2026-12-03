@@ -17,7 +17,8 @@ with patch.object(sys, 'argv', [sys.argv[0]]):
 
 
 @pytest.fixture(params=['solve', 'converge'])
-def launch(request):
+def launch(request, monkeypatch):
+    monkeypatch.delenv('GPAW_MPI_BACKEND', raising=False)
     args = SimpleNamespace(input='input.py', geometry='Si.cif')
     if request.param == 'solve':
         module = dftsolve
@@ -68,3 +69,56 @@ def test_serial_command_unchanged(monkeypatch):
     monkeypatch.setattr(shutil, 'which', lambda name: pytest.fail('PATH lookup'))
     assert dftsolve.build_gpaw_process_command(None, ['-v']) == [
         sys.executable, str(Path(dftsolve.__file__).resolve()), '-v']
+
+
+@pytest.mark.parametrize('backend', [None, 'cgpaw', 'mpi4py'])
+@pytest.mark.parametrize('path', ['solve', 'converge', 'split'])
+def test_backend_inherited(backend, path, monkeypatch):
+    monkeypatch.delenv('GPAW_MPI_BACKEND', raising=False)
+    if backend is not None:
+        monkeypatch.setenv('GPAW_MPI_BACKEND', backend)
+    monkeypatch.setattr(shutil, 'which', lambda name: '/usr/bin/mpiexec')
+    monkeypatch.setattr(importlib.util, 'find_spec', lambda name: object())
+    args = SimpleNamespace(input='input.py', geometry='Si.cif')
+    with patch.dict(os.environ), patch.object(os, 'execvpe') as execute:
+        if path == 'solve':
+            dftsolve.restart_gpaw_with_mpi(4, ['-i', 'input.py'])
+            execute.assert_called_once()
+            environments = [execute.call_args.args[2]]
+        elif path == 'converge':
+            dftconverge.restart_gpaw_with_mpi(4, args)
+            execute.assert_called_once()
+            environments = [execute.call_args.args[2]]
+        else:
+            with patch.object(dftsolve.subprocess, 'run',
+                              return_value=SimpleNamespace(returncode=0)) as run:
+                assert dftsolve.run_gpaw_stage_processes(4, ['-i', 'input.py']) == 0
+            assert run.call_count == 2
+            environments = [call.kwargs['env'] for call in run.call_args_list]
+            execute.assert_not_called()
+        for env in environments:
+            assert env.get('GPAW_MPI_BACKEND') == backend
+            assert ('GPAW_MPI_BACKEND' in env) == (backend is not None)
+
+
+def test_serial_backend_rejects_parallel_request(launch, monkeypatch):
+    _, call, _ = launch
+    monkeypatch.setenv('GPAW_MPI_BACKEND', 'serial')
+    monkeypatch.setattr(shutil, 'which', lambda name: '/usr/bin/mpiexec')
+    monkeypatch.setattr(importlib.util, 'find_spec', lambda name: object())
+    with patch.dict(os.environ), pytest.raises(RuntimeError, match='GPAW_MPI_BACKEND=serial'):
+        call()
+
+
+@pytest.mark.parametrize('path', ['solve', 'converge'])
+def test_serial_backend_allows_one_process(path, monkeypatch):
+    monkeypatch.setenv('GPAW_MPI_BACKEND', 'serial')
+    monkeypatch.setattr(shutil, 'which', lambda name: '/usr/bin/mpiexec')
+    monkeypatch.setattr(importlib.util, 'find_spec', lambda name: object())
+    with patch.dict(os.environ):
+        if path == 'solve':
+            command = dftsolve.build_gpaw_process_command(1, ['-v'])
+        else:
+            command = dftconverge.build_gpaw_mpi_command(
+                1, SimpleNamespace(input='input.py', geometry='Si.cif'))
+        assert command[:3] == ['/usr/bin/mpiexec', '-np', '1']

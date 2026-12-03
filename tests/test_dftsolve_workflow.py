@@ -3335,6 +3335,7 @@ class TestDFTSolveWorkflow(unittest.TestCase):
         ]
 
         with (
+            patch.dict('os.environ', {'GPAW_MPI_BACKEND': 'mpi4py'}),
             patch(
                 'nanoworks.dftsolve.build_gpaw_process_command',
                 return_value=['python', 'dftsolve.py'],
@@ -3368,10 +3369,8 @@ class TestDFTSolveWorkflow(unittest.TestCase):
             run.call_args_list[1].kwargs['env'][GPAW_STAGE_GROUP_ENV],
             'optical',
         )
-        self.assertNotIn(
-            'GPAW_MPI_BACKEND',
-            run.call_args_list[0].kwargs['env'],
-        )
+        for call in run.call_args_list:
+            self.assertEqual(call.kwargs['env']['GPAW_MPI_BACKEND'], 'mpi4py')
         self.assertEqual(
             run.call_args_list[0].kwargs['env']['OMP_NUM_THREADS'],
             '1',

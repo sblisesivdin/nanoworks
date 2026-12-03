@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Preserve explicit GPAW MPI backend choices, allow GPAW to select its default when unset, and reject contradictory multi-process serial requests.
+
 - Launch parallel GPAW through the current Python environment in dftsolve and dftconverge, rather than a potentially unrelated gpaw executable on PATH.
 
 - Record the QE saved-state producer version and warn when a completed companion calculation reports a different QE version.
