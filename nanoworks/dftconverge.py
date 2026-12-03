@@ -5,6 +5,7 @@
 """Command-line entry point for Nanoworks convergence workflows."""
 
 import argparse
+import importlib.util
 import csv
 import json
 import math
@@ -122,9 +123,11 @@ def build_gpaw_mpi_command(parallel_cores, args):
             'mpiexec, mpirun, or srun was not found for parallel GPAW.'
         )
 
-    gpaw_executable = shutil.which('gpaw')
-    if gpaw_executable is None:
-        raise RuntimeError('GPAW command was not found in PATH.')
+    if importlib.util.find_spec('gpaw') is None:
+        raise RuntimeError(
+            'GPAW is not installed in the current Python environment: '
+            f'{sys.executable}'
+        )
 
     process_flag = (
         '-n'
@@ -135,7 +138,9 @@ def build_gpaw_mpi_command(parallel_cores, args):
         mpi_executable,
         process_flag,
         str(parallel_cores),
-        gpaw_executable,
+        sys.executable,
+        '-m',
+        'gpaw',
         'python',
         '--',
         str(Path(__file__).resolve()),

@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Launch parallel GPAW through the current Python environment in dftsolve and dftconverge, rather than a potentially unrelated gpaw executable on PATH.
+
 - Record the QE saved-state producer version and warn when a completed companion calculation reports a different QE version.
 
 - Record QE companion-program versions for DOS, projections and density, and apply the existing version warning to optical postprocessing.

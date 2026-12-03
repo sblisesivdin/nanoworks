@@ -158,11 +158,10 @@ def build_gpaw_process_command(
         else '-np'
     )
 
-    gpaw_exe = shutil.which('gpaw')
-
-    if gpaw_exe is None:
+    if importlib.util.find_spec('gpaw') is None:
         raise RuntimeError(
-            "GPAW command was not found in PATH."
+            "GPAW is not installed in the current Python environment: "
+            f"{sys.executable}"
         )
     
     os.environ['OMP_NUM_THREADS'] = '1'
@@ -175,7 +174,9 @@ def build_gpaw_process_command(
         mpi_exe,
         flag,
         str(parallel),
-        gpaw_exe,
+        sys.executable,
+        '-m',
+        'gpaw',
         'python',
         '--',
         script_path,
@@ -7705,13 +7706,6 @@ def check_dft_configuration(
                     'error',
                     'mpi-launcher',
                     'mpiexec, mpirun, or srun was not found.',
-                )
-
-            if shutil.which('gpaw') is None:
-                add(
-                    'error',
-                    'executable:gpaw',
-                    'The gpaw command was not found in PATH.',
                 )
 
         if check_saved_state and not config.Ground_calc:

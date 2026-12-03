@@ -409,21 +409,24 @@ class TestDFTConvergeCLI(unittest.TestCase):
         def find_executable(name):
             return {
                 'mpiexec': '/usr/bin/mpiexec',
-                'gpaw': '/opt/gpaw/bin/gpaw',
             }.get(name)
 
         with patch.object(
             dftconverge.shutil,
             'which',
             side_effect=find_executable,
+        ), patch.object(
+            dftconverge.importlib.util, 'find_spec', return_value=object(),
         ):
             command = dftconverge.build_gpaw_mpi_command(8, args)
 
-        self.assertEqual(command[:7], [
+        self.assertEqual(command[:9], [
             '/usr/bin/mpiexec',
             '-np',
             '8',
-            '/opt/gpaw/bin/gpaw',
+            dftconverge.sys.executable,
+            '-m',
+            'gpaw',
             'python',
             '--',
             str(Path(dftconverge.__file__).resolve()),
