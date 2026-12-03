@@ -2410,10 +2410,10 @@ class dftsolve:
         raise ValueError(f"Unsupported DFT engine: {self.Engine}")
 
     def _elasticcalc_qe(self):
-        """Run QE elasticity through thermo_pw 2.1.0."""
+        """Run QE elasticity through thermo_pw."""
         time_start = time.time()
         parprint(
-            "Starting QE elastic calculation with thermo_pw 2.1.0..."
+            "Starting QE elastic calculation with thermo_pw..."
         )
         pseudo_dir, pseudopotentials = self._qe_pseudo_configuration()
         ground_gamma = (
@@ -2499,7 +2499,14 @@ class dftsolve:
         result_file = Path(
             self.struct + '-ELASTIC-QE-Result-Elastic-AllResults.txt'
         )
+        qe_version = workflow['result'].get('qe_version')
+        thermo_version = workflow['result'].get('thermo_pw_version')
         result_lines = [
+            'Quantum ESPRESSO version (thermo_pw banner): '
+            + ('.'.join(map(str, qe_version)) if qe_version else 'unknown'),
+            'thermo_pw release: '
+            + ('.'.join(map(str, thermo_version)) if thermo_version else
+               'unknown (not identified by the QE banner)'),
             'Tensor axes: input Cartesian coordinates (xx, yy, zz, yz, xz, xy).',
             "Elastic tensor Cij (GPa):",
             np.array2string(
@@ -8148,7 +8155,10 @@ def prepare_qe_dry_run(
             input_from_stdin=True,
             metadata={
                 'driver': 'thermo_pw',
-                'thermo_pw_version': '2.1.0',
+                'thermo_pw_version': None,
+                'thermo_pw_reference_version': '.'.join(
+                    map(str, engine.THERMO_PW_SUPPORTED_VERSION)
+                ),
                 'calculation': 'scf_elastic_constants',
                 'dimensionality': resolve_elastic_dimensionality(
                     atoms,
@@ -9147,8 +9157,8 @@ def write_qe_slurm_script(
         lines.append('')
     else:
         lines.extend([
-            '# Load the site-specific Quantum ESPRESSO 7.4.1 module here.',
-            '# Elastic jobs also require thermo_pw 2.1.0.',
+            '# Load the site-specific Quantum ESPRESSO module here.',
+            '# Elastic jobs require a thermo_pw build matching that QE release.',
         ])
 
     lines.extend([

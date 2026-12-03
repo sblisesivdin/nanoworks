@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Distinguish the QE version reported by thermo_pw from its reference release in elastic results and dry-run plans.
+
 - Return a successful exit status for dftsolve and mdsolve version queries.
 
 - Reject unknown Nanoworks CLI arguments and report failed example installation with a nonzero exit status.

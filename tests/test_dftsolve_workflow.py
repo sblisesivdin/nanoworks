@@ -1871,8 +1871,9 @@ class TestDFTSolveWorkflow(unittest.TestCase):
                 'thermo_pw.x',
             )
             self.assertTrue(elastic_job['input_from_stdin'])
+            self.assertIsNone(elastic_job['metadata']['thermo_pw_version'])
             self.assertEqual(
-                elastic_job['metadata']['thermo_pw_version'],
+                elastic_job['metadata']['thermo_pw_reference_version'],
                 '2.1.0',
             )
             self.assertEqual(

@@ -3847,6 +3847,7 @@ class TestQEEngine(unittest.TestCase):
             result = parse_thermo_pw_elastic_output(output_file)
 
         self.assertEqual(result['qe_version'], (7, 4, 1))
+        self.assertIsNone(result['thermo_pw_version'])
         self.assertTrue(result['job_done'])
         self.assertTrue(result['moduli_complete'])
         self.assertEqual(result['incomplete_moduli'], ())
@@ -3863,6 +3864,18 @@ class TestQEEngine(unittest.TestCase):
                 'poisson_ratio': 0.21,
             },
         )
+
+    def test_thermo_pw_qe_banner_does_not_identify_thermo_release(self):
+        for banner, version in (
+            ('Program THERMO_PW v.7.6 starts', (7, 6)),
+            ('', None),
+        ):
+            with self.subTest(banner=banner), tempfile.TemporaryDirectory() as tmpdir:
+                output = Path(tmpdir) / 'thermo.out'
+                output.write_text(banner + '\n JOB DONE.\n', encoding='utf-8')
+                result = parse_thermo_pw_elastic_output(output)
+                self.assertEqual(result['qe_version'], version)
+                self.assertIsNone(result['thermo_pw_version'])
 
     def test_parse_thermo_pw_keeps_tensor_when_moduli_are_incomplete(self):
         output_text = """

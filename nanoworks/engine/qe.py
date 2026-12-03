@@ -3924,7 +3924,11 @@ def run_thermo_pw_program(
 
 
 def parse_thermo_pw_elastic_output(output):
-    """Parse completion metadata and the final thermo_pw elastic tensor."""
+    """Parse completion metadata and the final thermo_pw elastic tensor.
+
+    The THERMO_PW banner reports the underlying QE version, not the
+    thermo_pw release. Do not infer the latter from the former.
+    """
     output = Path(output)
 
     if not output.is_file():
@@ -4093,6 +4097,7 @@ def parse_thermo_pw_elastic_output(output):
 
     return {
         'qe_version': qe_version,
+        'thermo_pw_version': None,
         'job_done': bool(re.search(r'\bJOB DONE\.', text)),
         'error_message': extract_qe_error_message(text),
         'elastic_tensor_kbar': tensor_kbar,
