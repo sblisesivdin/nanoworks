@@ -132,7 +132,7 @@ def deploy_examples():
     # Check if the directory already exists to prevent overwriting
     if os.path.exists(target_dir):
         print(f"Warning: examples already exist in '{target_dir}'.")
-        return
+        return True
 
     print(f"Copying Nanoworks examples to '{target_dir}'...")
     
@@ -144,7 +144,9 @@ def deploy_examples():
         shutil.copytree(source_dir, target_dir)
         print("Success! You can find the examples in the ~/.nanoworks/examples directory.")
     except Exception as e:
-        print(f"An error occurred while copying the examples: {e}")
+        print(f"An error occurred while copying the examples: {e}", file=sys.stderr)
+        return False
+    return True
 
 def find_package_folder(folder_name):
     """
@@ -195,15 +197,13 @@ def main():
         parser.print_help()
         sys.exit(0)
     
-    # Parse the arguments. Using parse_known_args to avoid exiting on unknown arguments 
-    args, unknown = parser.parse_known_args()
+    args = parser.parse_args()
     if args.pseudo_family != 'pseudodojo' and not args.install_qe_pseudos:
         parser.error('--pseudo-family requires --install-qe-pseudos')
 
     # If the user passes the --install-examples flag, run the function and exit
     if args.install_examples:
-        deploy_examples()
-        sys.exit(0)
+        sys.exit(0 if deploy_examples() else 1)
     
     if args.install_qe_pseudos:
         print('Installing Quantum ESPRESSO pseudopotentials...')
