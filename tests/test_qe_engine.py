@@ -1832,14 +1832,15 @@ class TestQEEngine(unittest.TestCase):
                 'nanoworks.engine.qe.run_qe_program',
                 side_effect=fake_run_qe_program,
             ) as run:
-                workflow = run_epsilon(
-                    input_file=tmpdir / 'epsilon.in',
-                    output_file=tmpdir / 'epsilon.out',
-                    state_dir=state_dir,
-                    result_dir=result_dir,
-                    wmax=20.0,
-                    nw=401,
-                )
+                with self.assertWarnsRegex(RuntimeWarning, 'detected Quantum ESPRESSO 7.6'):
+                    workflow = run_epsilon(
+                        input_file=tmpdir / 'epsilon.in',
+                        output_file=tmpdir / 'epsilon.out',
+                        state_dir=state_dir,
+                        result_dir=result_dir,
+                        wmax=20.0,
+                        nw=401,
+                    )
 
             run.assert_called_once()
             self.assertEqual(
@@ -1850,6 +1851,7 @@ class TestQEEngine(unittest.TestCase):
                 workflow['metadata']['program'],
                 'EPSILON',
             )
+            self.assertEqual(workflow['metadata']['qe_version'], (7, 6))
             self.assertTrue(
                 workflow['metadata']['job_done']
             )
@@ -7736,7 +7738,7 @@ class TestQEEngine(unittest.TestCase):
                 Path(
                     kwargs['output_file']
                 ).write_text(
-                    "Program PP\nJOB DONE.\n",
+                    "Program POST-PROC v.7.4.1 starts\nJOB DONE.\n",
                     encoding='utf-8',
                 )
 
@@ -7828,6 +7830,8 @@ class TestQEEngine(unittest.TestCase):
                 ],
                 1,
             )
+            self.assertEqual(workflow['metadata']['program'], 'POST-PROC')
+            self.assertEqual(workflow['metadata']['qe_version'], (7, 4, 1))
 
     def test_run_pp_density_requires_cube_output(self):
         with tempfile.TemporaryDirectory() as tmpdir:

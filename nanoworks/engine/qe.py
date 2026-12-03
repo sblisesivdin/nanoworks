@@ -4174,6 +4174,20 @@ def parse_qe_auxiliary_output(
     }
 
 
+def _read_qe_postprocessor_output(output, expected_program):
+    """Collect companion-program metadata without requiring a legacy banner."""
+    metadata = parse_qe_auxiliary_output(output)
+    if metadata['job_done'] and metadata['program'] is not None:
+        if metadata['program'] != expected_program:
+            raise RuntimeError(
+                'Unexpected Quantum ESPRESSO program in output: '
+                f"expected {expected_program}, found {metadata['program']}. "
+                f"See '{output}'."
+            )
+        validate_qe_version(metadata['qe_version'])
+    return metadata
+
+
 def parse_epsilon_data_file(
     data_file,
     expected_components=None,
@@ -10139,12 +10153,9 @@ def run_dos(
         launcher=launcher,
     )
 
-    text = output_file.read_text(
-        encoding='utf-8',
-        errors='replace',
-    )
+    metadata = _read_qe_postprocessor_output(output_file, 'DOS')
 
-    if 'JOB DONE.' not in text:
+    if not metadata['job_done']:
         raise RuntimeError(
             "Quantum ESPRESSO DOS calculation finished without a "
             "'JOB DONE.' marker. "
@@ -10162,6 +10173,7 @@ def run_dos(
         'output_file': output_file,
         'state_dir': state_dir,
         'dos_file': dos_file,
+        'metadata': metadata,
         'execution': execution,
     }
 
@@ -10263,6 +10275,8 @@ def run_epsilon(
             "'JOB DONE.' marker. "
             f"See '{output_file}'."
         )
+
+    validate_qe_version(metadata['qe_version'])
 
     calculation = str(
         calculation
@@ -10449,12 +10463,9 @@ def run_pp_density(
             launcher=None,
         )
 
-    output_text = output_file.read_text(
-        encoding='utf-8',
-        errors='replace',
-    )
+    metadata = _read_qe_postprocessor_output(output_file, 'POST-PROC')
 
-    if 'JOB DONE.' not in output_text:
+    if not metadata['job_done']:
         raise RuntimeError(
             "Quantum ESPRESSO density calculation "
             "finished without a 'JOB DONE.' marker. "
@@ -10482,6 +10493,7 @@ def run_pp_density(
             if spin_component is not None
             else None
         ),
+        'metadata': metadata,
         'execution': execution,
     }
 
@@ -10569,12 +10581,9 @@ def run_projwfc(
         launcher=launcher,
     )
 
-    text = output_file.read_text(
-        encoding='utf-8',
-        errors='replace',
-    )
+    metadata = _read_qe_postprocessor_output(output_file, 'PROJWFC')
 
-    if 'JOB DONE.' not in text:
+    if not metadata['job_done']:
         raise RuntimeError(
             "Quantum ESPRESSO PDOS calculation finished without a "
             "'JOB DONE.' marker. "
@@ -10598,6 +10607,7 @@ def run_projwfc(
         'state_dir': state_dir,
         'pdos_prefix': pdos_prefix,
         'pdos_tot_file': pdos_tot_file,
+        'metadata': metadata,
         'execution': execution,
     }
     
@@ -10700,12 +10710,9 @@ def run_band_projections(
         launcher=launcher,
     )
 
-    text = output_file.read_text(
-        encoding='utf-8',
-        errors='replace',
-    )
+    metadata = _read_qe_postprocessor_output(output_file, 'PROJWFC')
 
-    if 'JOB DONE.' not in text:
+    if not metadata['job_done']:
         raise RuntimeError(
             "Quantum ESPRESSO band projection calculation "
             "finished without a 'JOB DONE.' marker. "
@@ -10769,5 +10776,6 @@ def run_band_projections(
             if spin_orbit
             else 'orbital'
         ),
+        'metadata': metadata,
         'execution': execution,
     }

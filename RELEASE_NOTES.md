@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Record QE companion-program versions for DOS, projections and density, and apply the existing version warning to optical postprocessing.
+
 - Distinguish the QE version reported by thermo_pw from its reference release in elastic results and dry-run plans.
 
 - Return a successful exit status for dftsolve and mdsolve version queries.
