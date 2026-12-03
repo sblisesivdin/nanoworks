@@ -33,7 +33,7 @@ from nanoworks.convergence import (
     run_lattice_sweep,
 )
 from nanoworks.convergence_backends import load_convergence_backend
-from nanoworks.engine import resolve_initial_magnetic_moments
+from nanoworks.engine import resolve_initial_magnetic_moments, validate_gpaw_mpi_world
 from nanoworks.occupations import resolve_engine_occupation
 from nanoworks.cutoffs import validate_cutoff_settings
 from nanoworks.pseudos import resolve_qe_pseudo_options, validate_qe_pseudo_workflow
@@ -1808,6 +1808,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
+        if os.environ.get(GPAW_MPI_ENV) == '1':
+            validate_gpaw_mpi_world(args.parallel)
+
         if args.plot_results is not None:
             if args.input is not None or args.geometry is not None:
                 raise ValueError(
@@ -1882,6 +1885,7 @@ def main(argv=None):
                 else:
                     rendered = None
     except (
+        ImportError,
         NotImplementedError,
         OSError,
         RuntimeError,

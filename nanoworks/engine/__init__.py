@@ -31,6 +31,33 @@ def normalize_engine_name(engine):
     """Return the canonical Nanoworks engine name."""
     return str(engine).strip().upper()
 
+def validate_gpaw_mpi_world(expected):
+    """Verify the GPAW and ASE communicators before a launched workflow runs."""
+    try:
+        expected = int(expected)
+    except (TypeError, ValueError) as exc:
+        raise ValueError('Invalid expected GPAW MPI process count.') from exc
+    if expected < 1:
+        raise ValueError('Expected GPAW MPI process count must be positive.')
+
+    from gpaw.mpi import world as gpaw_world
+    from ase.parallel import world as ase_world
+
+    if gpaw_world.size != expected:
+        raise RuntimeError(
+            f'GPAW MPI process count mismatch: requested {expected}, '
+            f'initialized {gpaw_world.size}. Check GPAW_MPI_BACKEND, '
+            'the MPI launcher and the GPAW installation.'
+        )
+    if (ase_world.size != expected or ase_world.rank != gpaw_world.rank):
+        raise RuntimeError(
+            'ASE and GPAW MPI communicators disagree: '
+            f'ASE size/rank {ase_world.size}/{ase_world.rank}, '
+            f'GPAW size/rank {gpaw_world.size}/{gpaw_world.rank}. '
+            'Check the MPI backend and installation.'
+        )
+
+
 def resolve_gpaw_optical_blocks(nblocks, world_size):
     """Resolve RPA matrix distribution under the actual optical MPI world."""
     if isinstance(world_size, bool) or not isinstance(world_size, Integral) or world_size < 1:

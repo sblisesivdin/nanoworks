@@ -121,6 +121,7 @@ def extract_parallel_request():
 
 
 GPAW_STAGE_GROUP_ENV = 'NANOWORKS_GPAW_STAGE_GROUP'
+GPAW_EXPECTED_MPI_SIZE_ENV = 'NANOWORKS_GPAW_EXPECTED_MPI_SIZE'
 STARTUP_BANNER_ENV = 'NANOWORKS_STARTUP_BANNER_SHOWN'
 
 
@@ -214,6 +215,7 @@ def restart_gpaw_with_mpi(
     
     child_env = os.environ.copy()
     child_env[STARTUP_BANNER_ENV] = '1'
+    child_env[GPAW_EXPECTED_MPI_SIZE_ENV] = str(parallel)
 
     # GPAW chooses its own backend unless the user explicitly selects one.
 
@@ -243,6 +245,7 @@ from nanoworks.engine import (
     resolve_calculation_stages,
     resolve_initial_magnetic_moments,
     resolve_gpaw_optical_blocks,
+    validate_gpaw_mpi_world,
     resolve_stage_kpoint_settings,
     load_engine_module,
 )
@@ -7084,6 +7087,7 @@ def run_gpaw_stage_processes(
         child_env = os.environ.copy()
         child_env[STARTUP_BANNER_ENV] = '1'
         child_env[GPAW_STAGE_GROUP_ENV] = stage_group
+        child_env[GPAW_EXPECTED_MPI_SIZE_ENV] = str(1 if parallel is None else parallel)
         child_env['OMP_NUM_THREADS'] = '1'
         child_env['OPENBLAS_NUM_THREADS'] = '1'
         child_env['MKL_NUM_THREADS'] = '1'
@@ -9284,6 +9288,14 @@ def format_dft_dry_run_report(plan):
 
 
 def main():
+    expected_mpi_size = os.environ.get(GPAW_EXPECTED_MPI_SIZE_ENV)
+    if expected_mpi_size is not None:
+        try:
+            validate_gpaw_mpi_world(expected_mpi_size)
+        except (ImportError, RuntimeError, ValueError) as exc:
+            print(f'ERROR: {exc}', file=sys.stderr, flush=True)
+            return 2
+
     meter = None
     parser = ArgumentParser(prog ='dftsolve.py', description=Description, formatter_class=RawFormatter)
     parser.add_argument("-i", "--input", dest = "inputfile", help="Use input file for calculation variables (also you can insert geometry)")

@@ -97,6 +97,10 @@ def test_backend_inherited(backend, path, monkeypatch):
             environments = [call.kwargs['env'] for call in run.call_args_list]
             execute.assert_not_called()
         for env in environments:
+            if path == 'converge':
+                assert env[dftconverge.GPAW_MPI_ENV] == '1'
+            else:
+                assert env[dftsolve.GPAW_EXPECTED_MPI_SIZE_ENV] == '4'
             assert env.get('GPAW_MPI_BACKEND') == backend
             assert ('GPAW_MPI_BACKEND' in env) == (backend is not None)
 
@@ -122,3 +126,38 @@ def test_serial_backend_allows_one_process(path, monkeypatch):
             command = dftconverge.build_gpaw_mpi_command(
                 1, SimpleNamespace(input='input.py', geometry='Si.cif'))
         assert command[:3] == ['/usr/bin/mpiexec', '-np', '1']
+
+
+
+def test_serial_split_records_one_process(monkeypatch):
+    monkeypatch.delenv('GPAW_MPI_BACKEND', raising=False)
+    with patch.object(dftsolve.subprocess, 'run',
+                      return_value=SimpleNamespace(returncode=0)) as run:
+        assert dftsolve.run_gpaw_stage_processes(None, ['-i', 'input.py']) == 0
+    assert run.call_count == 2
+    for call in run.call_args_list:
+        assert call.kwargs['env'][dftsolve.GPAW_EXPECTED_MPI_SIZE_ENV] == '1'
+
+
+def test_dftsolve_child_checks_world_before_loading_input(monkeypatch, capsys):
+    monkeypatch.setenv(dftsolve.GPAW_EXPECTED_MPI_SIZE_ENV, '8')
+    with patch.object(dftsolve, 'validate_gpaw_mpi_world',
+                      side_effect=RuntimeError('MPI process count mismatch')) as validate, \
+         patch.object(dftsolve, 'struct_from_file') as load:
+        assert dftsolve.main() == 2
+    validate.assert_called_once_with('8')
+    load.assert_not_called()
+    assert 'MPI process count mismatch' in capsys.readouterr().err
+
+
+def test_dftconverge_child_checks_world_before_loading_input(monkeypatch, capsys):
+    monkeypatch.setenv(dftconverge.GPAW_MPI_ENV, '1')
+    with patch.object(dftconverge, 'validate_gpaw_mpi_world',
+                      side_effect=RuntimeError('MPI process count mismatch')) as validate, \
+         patch.object(dftconverge, 'load_convergence_input') as load:
+        with pytest.raises(SystemExit) as exc:
+            dftconverge.main(['-p', '8', '-i', 'input.py', '-g', 'Si.cif'])
+    assert exc.value.code == 2
+    validate.assert_called_once_with(8)
+    load.assert_not_called()
+    assert 'MPI process count mismatch' in capsys.readouterr().err
