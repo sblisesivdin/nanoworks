@@ -3551,6 +3551,50 @@ def has_qe_state(
     return True
 
 
+def _read_qe_state_version(state_dir, prefix='nanoworks'):
+    """Read the PWSCF producer version, if available, without running QE."""
+    schema = Path(state_dir) / f'{prefix}.save' / 'data-file-schema.xml'
+    try:
+        root = ET.parse(schema).getroot()
+    except (OSError, ET.ParseError):
+        # This is optional provenance, not a replacement for state validation.
+        return None
+    for info in root:
+        if info.tag.rsplit('}', 1)[-1] != 'general_info':
+            continue
+        for creator in info:
+            if creator.tag.rsplit('}', 1)[-1] != 'creator':
+                continue
+            if creator.get('NAME', '').strip().upper() != 'PWSCF':
+                continue
+            version = creator.get('VERSION', '').strip()
+            if re.fullmatch(r'\d+\.\d+(?:\.\d+)?', version):
+                return tuple(map(int, version.split('.')))
+    return None
+
+
+def _record_qe_state_version(metadata, state_version, output):
+    """Report mixed producer/consumer versions without assuming incompatibility."""
+    metadata['state_qe_version'] = state_version
+    program_version = metadata.get('qe_version')
+    if state_version is None or program_version is None:
+        return
+    # A missing patch component is equivalent to zero, not a different build.
+    if tuple(state_version) + (0,) * (3 - len(state_version)) != (
+        tuple(program_version) + (0,) * (3 - len(program_version))
+    ):
+        producer = '.'.join(map(str, state_version))
+        consumer = '.'.join(map(str, program_version))
+        warnings.warn(
+            f"QE saved state was produced by PWSCF {producer}, but "
+            f"{metadata['program']} reports QE {consumer}. "
+            "Use matching QE executables or regenerate the saved state; "
+            f"mixed-version compatibility is not established. See '{output}'.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+
+
 def resolve_qe_stage_nbands(nbands=None, state_dir=None, prefix='nanoworks',
                             ground_nbands=None):
     """Reuse a saved ground-state band count unless a stage count is explicit.
@@ -8088,6 +8132,8 @@ def run_ph(
                 'uses ortho-atomic projectors. Use GPAW phonons with U.'
             )
 
+    state_version = _read_qe_state_version(state_dir, prefix=prefix)
+
     input_text = render_ph_input(
         prefix=prefix,
         outdir=state_dir,
@@ -8168,6 +8214,8 @@ def run_ph(
             "Quantum ESPRESSO ph.x did not produce any "
             "dynamical-matrix files for the requested q-grid."
         )
+
+    _record_qe_state_version(result, state_version, output_file)
 
     return {
         'input_file': input_file,
@@ -9541,6 +9589,8 @@ def run_bands_postprocess(
             f"for bands.x: {state_dir}"
         )
 
+    state_version = _read_qe_state_version(state_dir, prefix=prefix)
+
     input_text = render_bands_postprocess_input(
         prefix=prefix,
         outdir=state_dir,
@@ -9602,6 +9652,8 @@ def run_bands_postprocess(
             "Quantum ESPRESSO bands.x finished but the band data "
             f"file was not created: {band_file}"
         )
+
+    _record_qe_state_version(result, state_version, output_file)
 
     return {
         'input_file': input_file,
@@ -10120,6 +10172,8 @@ def run_dos(
             f"for the DOS calculation: {state_dir}"
         )
 
+    state_version = _read_qe_state_version(state_dir, prefix=prefix)
+
     input_text = render_dos_input(
         prefix=prefix,
         outdir=state_dir,
@@ -10167,6 +10221,8 @@ def run_dos(
             "Quantum ESPRESSO dos.x finished but the DOS data file "
             f"was not created: {dos_file}"
         )
+
+    _record_qe_state_version(metadata, state_version, output_file)
 
     return {
         'input_file': input_file,
@@ -10218,6 +10274,8 @@ def run_epsilon(
             "A valid QE electronic state is required "
             f"for epsilon.x: {state_dir}"
         )
+
+    state_version = _read_qe_state_version(state_dir, prefix=prefix)
 
     input_text = render_epsilon_input(
         prefix=prefix,
@@ -10328,6 +10386,8 @@ def run_epsilon(
             result_files[f'epsi_{prefix}.dat'],
         )
 
+    _record_qe_state_version(metadata, state_version, output_file)
+
     return {
         'input_file': input_file,
         'output_file': output_file,
@@ -10388,6 +10448,8 @@ def run_pp_density(
         expected=spin_orbit,
         prefix=prefix,
     )
+
+    state_version = _read_qe_state_version(state_dir, prefix=prefix)
 
     input_text = render_pp_input(
         prefix=prefix,
@@ -10479,6 +10541,8 @@ def run_pp_density(
             f"{cube_file}"
         )
 
+    _record_qe_state_version(metadata, state_version, output_file)
+
     return {
         'input_file': input_file,
         'output_file': output_file,
@@ -10544,6 +10608,8 @@ def run_projwfc(
         prefix=prefix,
     )
 
+    state_version = _read_qe_state_version(state_dir, prefix=prefix)
+
     input_text = render_projwfc_input(
         prefix=prefix,
         outdir=state_dir,
@@ -10600,6 +10666,8 @@ def run_projwfc(
             "Quantum ESPRESSO projwfc.x finished but the "
             f"PDOS summary file was not created: {pdos_tot_file}"
         )
+
+    _record_qe_state_version(metadata, state_version, output_file)
 
     return {
         'input_file': input_file,
@@ -10664,6 +10732,8 @@ def run_band_projections(
         expected=spin_orbit,
         prefix=prefix,
     )
+
+    state_version = _read_qe_state_version(state_dir, prefix=prefix)
 
     input_text = render_projwfc_input(
         prefix=prefix,
@@ -10751,6 +10821,8 @@ def run_band_projections(
         projection_files.append(
             projection_down_file
         )
+
+    _record_qe_state_version(metadata, state_version, output_file)
 
     return {
         'input_file': input_file,
