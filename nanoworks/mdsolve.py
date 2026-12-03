@@ -2977,7 +2977,7 @@ def main():
 
     if args.version:
         print(f"nanoworks: mdsolve: version: {nanoworks.__version__}")
-        sys.exit(1)
+        sys.exit(0)
 
     if not args.inputfile or not args.geometryfile:
         print('ERROR: Please provide both input (-i) and geometry (-g) files.')

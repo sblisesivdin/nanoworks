@@ -9412,7 +9412,7 @@ def main():
     try:
         if args.version == True:
             parprint(f"nanoworks: dftsolve: version: {nanoworks.__version__}")
-            sys.exit(1)
+            sys.exit(0)
 
         if args.auto:
             if args.geometryfile is None:
