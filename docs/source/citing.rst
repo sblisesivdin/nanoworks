@@ -14,6 +14,9 @@ Nanoworks
   *Computational Condensed Matter* **48**, e01362 (2026).
   https://doi.org/10.1016/j.cocom.2026.e01362
 
+The repository's ``CITATION.cff`` provides machine-readable software
+metadata and identifies this article as the preferred citation.
+
 Quantum ESPRESSO
 ----------------
 
@@ -158,3 +161,12 @@ Additional references may be required for exchange-correlation functionals,
 PAW datasets or pseudopotentials, dispersion corrections, hybrid functionals,
 BSE or other optical methods, and post-processing tools. Consult the
 documentation of every component that contributed to the reported results.
+
+The offline citation registry also contains references for PBE, PBEsol,
+PW92 and PZ81 LDA, HSE03, HSE06, PBE0, DFPT and D3. These are selected
+as distinct, explicitly identified methods: a generic LDA label is not
+sufficient to distinguish PW92 from PZ81. Hybrid reference sets include
+PBE and their specific hybrid-functional papers; HSE06 also includes
+the screening-parameter study. The registry is not yet wired to solver
+execution, and these entries do not certify any new calculation capability.
+

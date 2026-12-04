@@ -68,3 +68,48 @@ def test_write_utf8(tmp_path):
     assert path == tmp_path / 'Citations.bib'
     assert path.read_text(encoding='utf-8') == render_bibtex(['gpaw', 'ase'])
     assert 'Schiøtz' in path.read_text(encoding='utf-8')
+
+
+@pytest.mark.parametrize('component,keys', [
+    ('xc-pbe', ('pbe1996',)),
+    ('xc-pw92', ('pw1992',)),
+    ('xc-pz81', ('pz1981',)),
+    ('xc-pbesol', ('pbe1996', 'pbesol2008')),
+    ('xc-hse03', ('pbe1996', 'hse2003')),
+    ('xc-hse06', ('pbe1996', 'hse2003', 'hse2006')),
+    ('xc-pbe0', ('pbe1996', 'pbe01999')),
+    ('method-dfpt', ('dfpt2001',)),
+    ('method-d3', ('d32010',)),
+])
+def test_method_selection(component, keys):
+    assert citation_keys([component]) == keys
+
+
+def test_hybrid_references_deduplicate_underlying_pbe():
+    assert citation_keys(['xc-pbe', 'xc-hse06', 'xc-pbe0']) == (
+        'pbe1996', 'hse2003', 'hse2006', 'pbe01999')
+
+
+def test_ambiguous_lda_not_guessed():
+    with pytest.raises(ValueError, match='Unknown citation component'):
+        citation_keys(['xc-lda'])
+
+
+def test_registry_and_preferred_citation_agree():
+    from pathlib import Path
+
+    yaml = pytest.importorskip('yaml')
+    path = Path(__file__).resolve().parents[1] / 'CITATION.cff'
+    cff = yaml.safe_load(path.read_text(encoding='utf-8'))
+    assert cff['cff-version'] == '1.2.0'
+    assert cff['type'] == 'software'
+    assert cff['license'] == 'MIT'
+    preferred = cff['preferred-citation']
+    assert preferred['type'] == 'article'
+    bibtex = render_bibtex(['nanoworks'])
+    for field, value in [('doi', preferred['doi']), ('journal', preferred['journal']),
+                         ('volume', preferred['volume']), ('year', preferred['year']),
+                         ('pages', preferred['start'])]:
+        assert f'{field} = {{{value}}}' in bibtex
+    assert [author['family-names'] for author in preferred['authors']] == [
+        'Sarikavak-Lisesivdin', 'Lisesivdin']

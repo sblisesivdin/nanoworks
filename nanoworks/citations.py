@@ -52,6 +52,42 @@ _REFERENCES = {
         'A. Togo and L. Chaput and T. Tadano and I. Tanaka',
         'Implementation strategies in phonopy and phono3py',
         'Journal of Physics: Condensed Matter', '35', '353001', '2023', '10.1088/1361-648X/acd831'),
+    'pbe1996': (
+        'J. P. Perdew and K. Burke and M. Ernzerhof',
+        'Generalized Gradient Approximation Made Simple',
+        'Physical Review Letters', '77', '3865--3868', '1996', '10.1103/PhysRevLett.77.3865'),
+    'pw1992': (
+        'J. P. Perdew and Y. Wang',
+        'Accurate and simple analytic representation of the electron-gas correlation energy',
+        'Physical Review B', '45', '13244--13249', '1992', '10.1103/PhysRevB.45.13244'),
+    'pz1981': (
+        'J. P. Perdew and A. Zunger',
+        'Self-interaction correction to density-functional approximations for many-electron systems',
+        'Physical Review B', '23', '5048--5079', '1981', '10.1103/PhysRevB.23.5048'),
+    'pbesol2008': (
+        'J. P. Perdew and A. Ruzsinszky and G. I. Csonka and O. A. Vydrov and G. E. Scuseria and L. A. Constantin and X. Zhou and K. Burke',
+        'Restoring the Density-Gradient Expansion for Exchange in Solids and Surfaces',
+        'Physical Review Letters', '100', '136406', '2008', '10.1103/PhysRevLett.100.136406'),
+    'hse2003': (
+        'J. Heyd and G. E. Scuseria and M. Ernzerhof',
+        'Hybrid functionals based on a screened Coulomb potential',
+        'The Journal of Chemical Physics', '118', '8207--8215', '2003', '10.1063/1.1564060'),
+    'hse2006': (
+        'A. V. Krukau and O. A. Vydrov and A. F. Izmaylov and G. E. Scuseria',
+        'Influence of the exchange screening parameter on the performance of screened hybrid functionals',
+        'The Journal of Chemical Physics', '125', '224106', '2006', '10.1063/1.2404663'),
+    'pbe01999': (
+        'C. Adamo and V. Barone',
+        'Toward reliable density functional methods without adjustable parameters: The {PBE0} model',
+        'The Journal of Chemical Physics', '110', '6158--6170', '1999', '10.1063/1.478522'),
+    'dfpt2001': (
+        'S. Baroni and S. de Gironcoli and A. Dal Corso and P. Giannozzi',
+        'Phonons and related crystal properties from density-functional perturbation theory',
+        'Reviews of Modern Physics', '73', '515--562', '2001', '10.1103/RevModPhys.73.515'),
+    'd32010': (
+        'S. Grimme and J. Antony and S. Ehrlich and H. Krieg',
+        'A consistent and accurate ab initio parametrization of density functional dispersion correction ({DFT-D}) for the 94 elements H-Pu',
+        'The Journal of Chemical Physics', '132', '154104', '2010', '10.1063/1.3382344'),
 }
 
 _COMPONENTS = {
@@ -63,6 +99,15 @@ _COMPONENTS = {
     'pseudodojo': ('pseudodojo2018',),
     'jth': ('jth2014',),
     'phonopy': ('phonopy2023', 'phonopyimplementation2023'),
+    'xc-pbe': ('pbe1996',),
+    'xc-pw92': ('pw1992',),
+    'xc-pz81': ('pz1981',),
+    'xc-pbesol': ('pbe1996', 'pbesol2008'),
+    'xc-hse03': ('pbe1996', 'hse2003'),
+    'xc-hse06': ('pbe1996', 'hse2003', 'hse2006'),
+    'xc-pbe0': ('pbe1996', 'pbe01999'),
+    'method-dfpt': ('dfpt2001',),
+    'method-d3': ('d32010',),
 }
 
 

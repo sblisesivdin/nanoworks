@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use Nanoworks in your research, please cite the preferred article and the scientific components used in your calculations."
+title: Nanoworks
+type: software
+authors:
+  - family-names: Lisesivdin
+    given-names: Sefer Bora
+  - family-names: Sarikavak-Lisesivdin
+    given-names: Beyza
+repository-code: https://github.com/sblisesivdin/nanoworks
+url: https://nanoworks.readthedocs.io/
+license: MIT
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Sarikavak-Lisesivdin
+      given-names: Beyza
+    - family-names: Lisesivdin
+      given-names: Sefer Bora
+  title: "Nanoworks: A multi-scale python-based orchestrator for materials science simulations"
+  journal: Computational Condensed Matter
+  year: 2026
+  volume: 48
+  start: e01362
+  doi: 10.1016/j.cocom.2026.e01362
