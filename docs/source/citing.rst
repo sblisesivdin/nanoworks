@@ -12,6 +12,7 @@ Nanoworks
 * B. Sarikavak-Lisesivdin and S. B. Lisesivdin, “Nanoworks: A multi-scale
   Python-based orchestrator for materials science simulations,”
   *Computational Condensed Matter* **48**, e01362 (2026).
+  https://doi.org/10.1016/j.cocom.2026.e01362
 
 Quantum ESPRESSO
 ----------------
@@ -28,12 +29,27 @@ Quantum ESPRESSO papers requested by the project:
   Quantum ESPRESSO,” *Journal of Physics: Condensed Matter* **29**, 465901
   (2017). https://doi.org/10.1088/1361-648X/aa8f79
 
+For GPU-enabled QE versions, the project's citation guidance additionally requests:
+
 * P. Giannozzi *et al.*, “Quantum ESPRESSO toward the exascale,” *The Journal
   of Chemical Physics* **152**, 154105 (2020).
   https://doi.org/10.1063/5.0005082
 
 Also cite the pseudopotential library or individual pseudopotentials used in
 the calculation, following the recommendations supplied with those files.
+For the managed libraries:
+
+* M. J. van Setten *et al.*, “The PseudoDojo: Training and grading a 85 element
+  optimized norm-conserving pseudopotential table,” *Computer Physics
+  Communications* **226**, 39–54 (2018).
+  https://doi.org/10.1016/j.cpc.2018.01.012
+* F. Jollet, M. Torrent, and N. Holzwarth, “Generation of Projector
+  Augmented-Wave atomic data: A 71 element validated table in the XML format,”
+  *Computer Physics Communications* **185**, 1246–1254 (2014).
+  https://doi.org/10.1016/j.cpc.2013.12.023
+
+The latter is the foundational JTH table reference; record the actual
+version and filenames of the datasets separately.
 
 ASE
 ---
@@ -47,7 +63,14 @@ GPAW
 
 For calculations performed with the GPAW backend, follow GPAW's current
 citation guidance and cite the papers appropriate to the methods used. The
-foundational references include:
+current recommended reference is the 2024 GPAW review together with the
+ASE review above:
+
+* J. J. Mortensen *et al.*, “GPAW: An open Python package for electronic
+  structure calculations,” *The Journal of Chemical Physics* **160**, 092503
+  (2024). https://doi.org/10.1063/5.0182685
+
+The earlier foundational references may also be cited:
 
 * J. J. Mortensen, L. B. Hansen, and K. W. Jacobsen, “Real-space grid
   implementation of the projector augmented wave method,” *Physical Review B*
@@ -64,6 +87,10 @@ Phonopy
 * A. Togo, “First-principles phonon calculations with Phonopy and Phono3py,”
   *Journal of the Physical Society of Japan* **92**, 012001 (2023).
   https://doi.org/10.7566/JPSJ.92.012001
+
+* A. Togo, L. Chaput, T. Tadano, and I. Tanaka, “Implementation strategies in
+  phonopy and phono3py,” *Journal of Physics: Condensed Matter* **35**, 353001
+  (2023). https://doi.org/10.1088/1361-648X/acd831
 
 LAMMPS
 ------
@@ -130,4 +157,4 @@ Method-Specific References
 Additional references may be required for exchange-correlation functionals,
 PAW datasets or pseudopotentials, dispersion corrections, hybrid functionals,
 BSE or other optical methods, and post-processing tools. Consult the
-documentation of every component enabled in the input file.
+documentation of every component that contributed to the reported results.

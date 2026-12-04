@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Add the initial offline citation registry and deterministic BibTeX writer for explicitly selected DFT workflow components, and update citation guidance. Automatic runtime collection is not yet connected.
+
 - Preserve the historical non-ZORA SOC approximation in GPAW band and DOS postprocessing across the new SOC API, and clarify GPAW-specific installation requirements.
 
 - Preserve the existing hybrid GPAW calculator policy when loading ground states for electron-density export.

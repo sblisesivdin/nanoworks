@@ -1,0 +1,96 @@
+# SPDX-FileCopyrightText: Sefer Bora Lisesivdin and Beyza Lisesivdin
+# SPDX-License-Identifier: MIT
+# See LICENSE.md in the project root for license terms.
+
+"""Offline bibliography for explicitly identified calculation components.
+
+Selection is deliberately independent of installed packages and input flags.
+Callers must supply components evidenced by the executed workflow.
+"""
+
+from pathlib import Path
+
+# Article fields follow the projects' citation guidance and DOI metadata.
+# Keep keys stable and preserve the complete author lists.
+_REFERENCES = {
+    'nanoworks2026': (
+        'B. Sarikavak-Lisesivdin and S. B. Lisesivdin',
+        '{Nanoworks}: A multi-scale Python-based orchestrator for materials science simulations',
+        'Computational Condensed Matter', '48', 'e01362', '2026', '10.1016/j.cocom.2026.e01362'),
+    'ase2017': (
+        'A. H. Larsen and J. J. Mortensen and J. Blomqvist and I. E. Castelli and R. Christensen and M. Dułak and J. Friis and M. N. Groves and B. Hammer and C. Hargus and E. D. Hermes and P. C. Jennings and P. B. Jensen and J. Kermode and J. R. Kitchin and E. L. Kolsbjerg and J. Kubal and K. Kaasbjerg and S. Lysgaard and J. B. Maronsson and T. Maxson and T. Olsen and L. Pastewka and A. Peterson and C. Rostgaard and J. Schiøtz and O. Schütt and M. Strange and K. S. Thygesen and T. Vegge and L. Vilhelmsen and M. Walter and Z. Zeng and K. W. Jacobsen',
+        'The atomic simulation environment---a Python library for working with atoms',
+        'Journal of Physics: Condensed Matter', '29', '273002', '2017', '10.1088/1361-648X/aa680e'),
+    'qe2009': (
+        'P. Giannozzi and S. Baroni and N. Bonini and M. Calandra and R. Car and C. Cavazzoni and D. Ceresoli and G. L. Chiarotti and M. Cococcioni and I. Dabo and A. Dal Corso and S. Fabris and G. Fratesi and S. de Gironcoli and R. Gebauer and U. Gerstmann and C. Gougoussis and A. Kokalj and M. Lazzeri and L. Martin-Samos and N. Marzari and F. Mauri and R. Mazzarello and S. Paolini and A. Pasquarello and L. Paulatto and C. Sbraccia and S. Scandolo and G. Sclauzero and A. P. Seitsonen and A. Smogunov and P. Umari and R. M. Wentzcovitch',
+        '{QUANTUM ESPRESSO}: a modular and open-source software project for quantum simulations of materials',
+        'Journal of Physics: Condensed Matter', '21', '395502', '2009', '10.1088/0953-8984/21/39/395502'),
+    'qe2017': (
+        'P. Giannozzi and O. Andreussi and T. Brumme and O. Bunau and M. Buongiorno Nardelli and M. Calandra and R. Car and C. Cavazzoni and D. Ceresoli and M. Cococcioni and N. Colonna and I. Carnimeo and A. Dal Corso and S. de Gironcoli and P. Delugas and DiStasio, Jr., R. A. and A. Ferretti and A. Floris and G. Fratesi and G. Fugallo and R. Gebauer and U. Gerstmann and F. Giustino and T. Gorni and J. Jia and M. Kawamura and H.-Y. Ko and A. Kokalj and E. Küçükbenli and M. Lazzeri and M. Marsili and N. Marzari and F. Mauri and N. L. Nguyen and H.-V. Nguyen and A. Otero-de-la-Roza and L. Paulatto and S. Poncé and D. Rocca and R. Sabatini and B. Santra and M. Schlipf and A. P. Seitsonen and A. Smogunov and I. Timrov and T. Thonhauser and P. Umari and N. Vast and X. Wu and S. Baroni',
+        'Advanced capabilities for materials modelling with {Quantum ESPRESSO}',
+        'Journal of Physics: Condensed Matter', '29', '465901', '2017', '10.1088/1361-648X/aa8f79'),
+    'qe2020': (
+        'P. Giannozzi and O. Baseggio and P. Bonfà and D. Brunato and R. Car and I. Carnimeo and C. Cavazzoni and S. de Gironcoli and P. Delugas and F. Ferrari Ruffino and A. Ferretti and N. Marzari and I. Timrov and A. Urru and S. Baroni',
+        '{Quantum ESPRESSO} toward the exascale',
+        'The Journal of Chemical Physics', '152', '154105', '2020', '10.1063/5.0005082'),
+    'gpaw2024': (
+        'J. J. Mortensen and A. H. Larsen and M. Kuisma and A. V. Ivanov and A. Taghizadeh and A. Peterson and A. Haldar and A. O. Dohn and C. Schäfer and E. Ö. Jónsson and E. D. Hermes and F. A. Nilsson and G. Kastlunger and G. Levi and H. Jónsson and H. Häkkinen and J. Fojt and J. Kangsabanik and J. Sødequist and J. Lehtomäki and J. Heske and J. Enkovaara and K. T. Winther and M. Dulak and M. M. Melander and M. Ovesen and M. Louhivuori and M. Walter and M. Gjerding and O. Lopez-Acevedo and P. Erhart and R. Warmbier and R. Würdemann and S. Kaappa and S. Latini and T. M. Boland and T. Bligaard and T. Skovhus and T. Susi and T. Maxson and T. Rossi and X. Chen and Y. L. A. Schmerwitz and J. Schiøtz and T. Olsen and K. W. Jacobsen and K. S. Thygesen',
+        '{GPAW}: An open Python package for electronic structure calculations',
+        'The Journal of Chemical Physics', '160', '092503', '2024', '10.1063/5.0182685'),
+    'pseudodojo2018': (
+        'M. J. van Setten and M. Giantomassi and E. Bousquet and M. J. Verstraete and D. R. Hamann and X. Gonze and G.-M. Rignanese',
+        'The {PseudoDojo}: Training and grading a 85 element optimized norm-conserving pseudopotential table',
+        'Computer Physics Communications', '226', '39--54', '2018', '10.1016/j.cpc.2018.01.012'),
+    'jth2014': (
+        'F. Jollet and M. Torrent and N. Holzwarth',
+        'Generation of Projector Augmented-Wave atomic data: A 71 element validated table in the XML format',
+        'Computer Physics Communications', '185', '1246--1254', '2014', '10.1016/j.cpc.2013.12.023'),
+    'phonopy2023': (
+        'A. Togo', 'First-principles Phonon Calculations with {Phonopy} and {Phono3py}',
+        'Journal of the Physical Society of Japan', '92', '012001', '2023', '10.7566/JPSJ.92.012001'),
+    'phonopyimplementation2023': (
+        'A. Togo and L. Chaput and T. Tadano and I. Tanaka',
+        'Implementation strategies in phonopy and phono3py',
+        'Journal of Physics: Condensed Matter', '35', '353001', '2023', '10.1088/1361-648X/acd831'),
+}
+
+_COMPONENTS = {
+    'nanoworks': ('nanoworks2026',),
+    'ase': ('ase2017',),
+    'qe': ('qe2009', 'qe2017'),
+    'qe-gpu': ('qe2009', 'qe2017', 'qe2020'),
+    'gpaw': ('gpaw2024', 'ase2017'),
+    'pseudodojo': ('pseudodojo2018',),
+    'jth': ('jth2014',),
+    'phonopy': ('phonopy2023', 'phonopyimplementation2023'),
+}
+
+
+def citation_keys(components):
+    """Return unique reference keys in stable registry order."""
+    selected = set()
+    for component in components:
+        if component not in _COMPONENTS:
+            raise ValueError(f'Unknown citation component: {component!r}')
+        selected.update(_COMPONENTS[component])
+    return tuple(key for key in _REFERENCES if key in selected)
+
+
+def render_bibtex(components):
+    """Render the selected articles as UTF-8 BibTeX without network access."""
+    fields = ('author', 'title', 'journal', 'volume', 'pages', 'year', 'doi')
+    entries = []
+    for key in citation_keys(components):
+        lines = [f'@article{{{key},']
+        lines.extend(f'  {field} = {{{value}}},'
+                     for field, value in zip(fields, _REFERENCES[key]))
+        entries.append('\n'.join(lines + ['}']))
+    return '\n\n'.join(entries) + '\n' if entries else ''
+
+
+def write_citations(directory, components):
+    """Write the explicitly selected bibliography in an existing directory."""
+    content = render_bibtex(components)
+    path = Path(directory) / 'Citations.bib'
+    path.write_text(content, encoding='utf-8')
+    return path
