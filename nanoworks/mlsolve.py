@@ -34,6 +34,7 @@ import time
 import warnings
 import runpy
 import nanoworks
+from nanoworks.citations import ml_citation_components, publish_simulation_citations
 import numpy as np
 from pathlib import Path
 import os
@@ -42,7 +43,7 @@ import os
 try:
     from ase import Atoms
     from ase.io import read, write
-    from ase.parallel import parprint
+    from ase.parallel import parprint, world
     from ase.optimize import BFGS, FIRE, LBFGS
     from ase.filters import FrechetCellFilter
 except ImportError as err:
@@ -382,6 +383,13 @@ def main():
                 print(f"Current structure saved to '{crash_file}'.")
             except Exception as save_error:
                 print(f"Could not save the current structure: {save_error}")
+
+    if exit_code == 0 and world.rank == 0:
+        publish_simulation_citations(
+            Path(config.Outdirname or struct).resolve(),
+            f'mlsolve ({config.model.lower()})', [config.task],
+            ml_citation_components(config.model),
+        )
 
     elapsed = time.time() - t0
     print(f"\nTotal Time: {elapsed:.2f} seconds")

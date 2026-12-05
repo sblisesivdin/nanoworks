@@ -95,6 +95,13 @@ Phonopy
   phonopy and phono3py,” *Journal of Physics: Condensed Matter* **35**, 353001
   (2023). https://doi.org/10.1088/1361-648X/acd831
 
+ASAP3
+-----
+
+For ASAP-based molecular dynamics, acknowledge the `ASAP3 project
+<https://asap3.readthedocs.io/en/latest/>`_ and cite ASE and the interatomic
+potential used.
+
 LAMMPS
 ------
 
@@ -146,6 +153,7 @@ MACE
 * I. Batatia *et al.*, “MACE: Higher order equivariant message passing neural
   networks for fast and accurate force fields,” *Advances in Neural
   Information Processing Systems* **35**, 11423–11436 (2022).
+  https://doi.org/10.52202/068431-0830
 
 CHGNet
 ~~~~~~
@@ -158,8 +166,8 @@ CHGNet
 SevenNet
 ~~~~~~~~
 
-* Y. Park *et al.*, “SevenNet: A scalable and parallelizable equivariant neural
-  network interatomic potential with large-scale training,” *Journal of
+* Y. Park *et al.*, “Scalable Parallel Algorithm for Graph Neural Network
+  Interatomic Potentials in Molecular Dynamics Simulations,” *Journal of
   Chemical Theory and Computation* **20**, 4857–4868 (2024).
   https://doi.org/10.1021/acs.jctc.4c00190
 
@@ -217,3 +225,17 @@ left unchanged.
 A citation output error is reported without changing the calculation
 status.
 
+Automatic MD and ML citations
+-----------------------------
+
+Successful mdsolve and mlsolve invocations append one dated section to
+the same Citations.md format. MD includes ASE, the selected engine
+(ASAP3 or LAMMPS) and OpenKIM when used. ML includes ASE and the selected
+MACE, CHGNet or SevenNet implementation. The MD section covers the
+completed parameter combinations in one invocation. Failed invocations
+do not append MD or ML sections. As with DFT, citation output errors
+are warnings and do not change the simulation exit status.
+
+These are starting references, not a complete bibliography. Cite the
+specific potential, pretrained model, checkpoint, training dataset and
+other methods separately when applicable.

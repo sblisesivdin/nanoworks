@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Append basic engine and model implementation citations to Citations.md after successful mdsolve and mlsolve invocations.
+
 - Cite thermo_pw and effective Hubbard U for applicable completed DFT calculations, including independent elastic calculations and convergence SCFs.
 
 - Append dated, human-readable citation histories to Citations.md for dftsolve and dftconverge, preserving references from earlier runs.

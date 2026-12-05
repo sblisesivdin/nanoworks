@@ -40,7 +40,8 @@ from ase import *
 from nanoworks.tableio import table_header, csv_line_to_dat
 from ase.data import atomic_numbers, atomic_masses
 from ase.io import read, write
-from ase.parallel import parprint
+from ase.parallel import parprint, world
+from nanoworks.citations import md_citation_components, publish_simulation_citations
 from ase.io.cif import write_cif
 from ase.spacegroup.symmetrize import check_symmetry
 from asap3 import Atoms, units
@@ -3768,6 +3769,13 @@ def main():
     namespace['Temperature_damp'] = original_temperature_damp
     namespace['Pressure'] = original_pressure
     namespace['Pressure_damp'] = original_pressure_damp
+
+    if world.rank == 0:
+        publish_simulation_citations(
+            structpath, f'mdsolve ({Engine})',
+            [f'{Ensemble} MD ({len(combinations)} runs)'],
+            md_citation_components(Engine, Potential_style),
+        )
 
 if __name__ == "__main__":
     main()

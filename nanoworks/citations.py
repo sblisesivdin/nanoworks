@@ -97,6 +97,26 @@ _REFERENCES = {
     'dalcorso2016': (
         'A. Dal Corso', 'Elastic constants of Beryllium: a first-principles investigation',
         'Journal of Physics: Condensed Matter', '28', '075401', '2016', '10.1088/0953-8984/28/7/075401'),
+    'lammps2022': (
+        "A. P. Thompson and H. M. Aktulga and R. Berger and D. S. Bolintineanu and W. M. Brown and P. S. Crozier and P. J. in 't Veld and A. Kohlmeyer and S. G. Moore and T. D. Nguyen and R. Shan and M. J. Stevens and J. Tranchida and C. Trott and S. J. Plimpton",
+        '{LAMMPS} - a flexible simulation tool for particle-based materials modeling at the atomic, meso, and continuum scales',
+        'Computer Physics Communications', '271', '108171', '2022', '10.1016/j.cpc.2021.108171'),
+    'openkim2011': (
+        'E. B. Tadmor and R. S. Elliott and J. P. Sethna and R. E. Miller and C. A. Becker',
+        'The potential of atomistic simulations and the knowledgebase of interatomic models',
+        'JOM', '63', '17', '2011', '10.1007/s11837-011-0102-6'),
+    'mace2022': (
+        'I. Batatia and D. P. Kovács and G. N. Simm and C. Ortner and G. Csányi',
+        '{MACE}: Higher Order Equivariant Message Passing Neural Networks for Fast and Accurate Force Fields',
+        'Advances in Neural Information Processing Systems', '35', '11423--11436', '2022', '10.52202/068431-0830'),
+    'chgnet2023': (
+        'B. Deng and P. Zhong and K. Jun and J. Riebesell and K. Han and C. J. Bartel and G. Ceder',
+        '{CHGNet} as a pretrained universal neural network potential for charge-informed atomistic modelling',
+        'Nature Machine Intelligence', '5', '1031--1041', '2023', '10.1038/s42256-023-00716-3'),
+    'sevennet2024': (
+        'Y. Park and J. Kim and S. Hwang and S. Han',
+        'Scalable Parallel Algorithm for Graph Neural Network Interatomic Potentials in Molecular Dynamics Simulations',
+        'Journal of Chemical Theory and Computation', '20', '4857--4868', '2024', '10.1021/acs.jctc.4c00190'),
 }
 
 _COMPONENTS = {
@@ -119,6 +139,12 @@ _COMPONENTS = {
     'method-d3': ('d32010',),
     'method-dft-u': ('dudarev1998',),
     'thermo_pw': ('dalcorso2016',),
+    'lammps': ('lammps2022',),
+    'asap': ('ase2017',),
+    'openkim': ('openkim2011',),
+    'mace': ('mace2022',),
+    'chgnet': ('chgnet2023',),
+    'sevennet': ('sevennet2024',),
 }
 
 
@@ -163,6 +189,7 @@ def write_citations(directory, components):
 
 def append_citations(directory, workflow, calculations, components):
     """Append one dated reference list for a completed calculation group."""
+    components = tuple(components)
     keys = citation_keys(components)
     stamp = datetime.now().astimezone().isoformat(timespec='seconds')
     heading = f'## {stamp} — {workflow}: {", ".join(calculations)}'
@@ -174,7 +201,40 @@ def append_citations(directory, workflow, calculations, components):
                      f'{pages} ({year}). https://doi.org/{doi}')
     if 'dalcorso2016' in keys:
         lines.append('- thermo_pw project: https://dalcorso.github.io/thermo_pw/')
+    if 'asap' in components:
+        lines.append('- ASAP3 project: https://asap3.readthedocs.io/en/latest/')
     path = Path(directory) / 'Citations.md'
     with path.open('a', encoding='utf-8') as stream:
         stream.write('\n\n' + '\n'.join(lines) + '\n')
     return path
+
+
+def md_citation_components(engine, potential_style):
+    """Select the MD engine and OpenKIM when used."""
+    engine = engine.lower()
+    if engine not in ('asap', 'lammps'):
+        raise ValueError(f'Unknown MD engine: {engine}')
+    components = ['nanoworks', 'ase', engine]
+    if engine == 'asap' or potential_style.upper() == 'OPENKIM':
+        components.append('openkim')
+    return tuple(components)
+
+
+def ml_citation_components(model):
+    """Select the ML implementation, not an inferred checkpoint."""
+    model = model.lower()
+    if model not in ('mace', 'chgnet', 'sevennet'):
+        raise ValueError(f'Unknown ML model: {model}')
+    return ('nanoworks', 'ase', model)
+
+
+def publish_simulation_citations(directory, workflow, calculations, components):
+    """Report references without changing a completed simulation's status."""
+    import sys
+
+    try:
+        path = append_citations(directory, workflow, calculations, components)
+    except (OSError, ValueError) as exc:
+        print(f'WARNING: Could not write calculation citations: {exc}', file=sys.stderr)
+    else:
+        print(f'Please cite the scientific components used: {path}')
