@@ -3,6 +3,12 @@
 # See LICENSE.md in the project root for license terms.
 
 graft nanoworks
+graft docs/source
+include docs/requirements.txt
+include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
+include RELEASE_NOTES.md
+include CITATION.cff
 include pyproject.toml
 include README.md
 include LICENSE.md

@@ -69,6 +69,26 @@ class TestNanoworksCLI(unittest.TestCase):
 
             self.assertEqual(located, examples_dir.resolve())
 
+    def test_documentation_prefers_installed_manual(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            package_dir = root / 'nanoworks'
+            package_dir.mkdir()
+            checkout_manual = root / 'docs' / '_build' / 'html' / 'index.html'
+            checkout_manual.parent.mkdir(parents=True)
+            checkout_manual.write_text('development manual')
+
+            with patch.object(cli.nanoworks, '__file__',
+                              str(package_dir / '__init__.py')):
+                self.assertEqual(cli.find_documentation(), checkout_manual.resolve())
+                installed_manual = package_dir / 'docs' / 'index.html'
+                installed_manual.parent.mkdir()
+                installed_manual.write_text('installed manual')
+                self.assertEqual(cli.find_documentation(), installed_manual.resolve())
+                installed_manual.unlink()
+                checkout_manual.unlink()
+                self.assertIsNone(cli.find_documentation())
+
     @patch('nanoworks.cli.find_package_folder', return_value=None)
     @patch('nanoworks.cli.metadata.version')
     def test_version_reports_missing_optional_dependencies(

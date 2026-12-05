@@ -119,6 +119,12 @@ def print_version_information():
             "(It may not be included in the installation)"
         )
 
+    docs_path = find_documentation()
+    if docs_path is not None:
+        print(f"Documentation: {docs_path}")
+    else:
+        print("Local HTML documentation not found. See https://nanoworks.readthedocs.io/")
+
     print("--------------------------------------------------------------------")
     print("If you do not have examples, run nanoworks --install-examples")
     print("and then continue with each example. Every example has its own README.md")
@@ -171,6 +177,19 @@ def find_package_folder(folder_name):
         return candidate.resolve()
 
     return None
+
+def find_documentation():
+    """Locate the installed HTML manual or a rendered development checkout."""
+    package_dir = Path(nanoworks.__file__).resolve().parent
+    candidates = (
+        package_dir / 'docs' / 'index.html',
+        package_dir.parent / 'docs' / '_build' / 'html' / 'index.html',
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
+
 
 def main():
     parser = argparse.ArgumentParser(prog='nanoworks', description='Nanoworks CLI tool')

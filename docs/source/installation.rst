@@ -27,6 +27,29 @@ The dependency extras described on this page belong to the current development
 code. A bare ``pip install nanoworks`` selects a published package, not ``main``;
 an older release may not provide the same extras or workflows.
 
+Local documentation
+-------------------
+
+Nanoworks wheels include an HTML manual generated from the same Sphinx
+sources as the website, with tutorial inputs, figures and navigation.
+Run ``nanoworks --version`` and open the reported Documentation path in
+a browser. No Sphinx installation or network connection is needed to read
+the local pages. External literature and project links still require a
+connection. Select the matching release in the website's version selector
+when consulting online documentation.
+
+When building a wheel from a source distribution or checkout, the
+documentation is generated as part of the package build. Sphinx, the theme
+and MyST are build requirements, not runtime dependencies. An editable
+checkout can build its local manual explicitly:
+
+.. code-block:: bash
+
+   python -m pip install -r docs/requirements.txt
+   NANOWORKS_OFFLINE_DOCS=1 python -m sphinx -b html -d docs/_build/doctrees docs/source docs/_build/html
+
+The second command does not start a calculation engine.
+
 Quick Installation of Nanoworks to Linux Systems 
 ------------------------------------------------
 

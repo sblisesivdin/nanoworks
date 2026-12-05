@@ -54,6 +54,11 @@ and the [installation guide](https://nanoworks.readthedocs.io/en/latest/installa
 [Citation guide](https://nanoworks.readthedocs.io/en/latest/citing.html) ·
 [Releases](https://github.com/sblisesivdin/nanoworks/releases)
 
+The development package includes the same documentation as the website,
+rendered for offline use. Run `nanoworks --version` to locate the local HTML
+manual after installing a wheel. Use the website version selector to match
+your installed release.
+
 Nanoworks was previously known as **gpaw-tools**.
 
 ## Installation

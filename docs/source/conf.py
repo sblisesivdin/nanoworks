@@ -4,6 +4,7 @@
 
 # Configuration file for the Sphinx documentation builder.
 
+import os
 import sys
 from pathlib import Path
 
@@ -44,6 +45,13 @@ intersphinx_mapping = {
 }
 intersphinx_disabled_domains = ['std']
 
+# Package builds must not fetch external inventories or advertise a local URL.
+if os.environ.get('NANOWORKS_OFFLINE_DOCS') == '1':
+    intersphinx_mapping = {}
+    html_baseurl = ''
+else:
+    html_baseurl = os.environ.get('READTHEDOCS_CANONICAL_URL', '')
+
 templates_path = ['_templates']
 
 # -- Options for HTML output
@@ -51,6 +59,7 @@ templates_path = ['_templates']
 html_theme = 'sphinx_rtd_theme'
 html_static_path = ['_static']
 html_css_files = ['nanoworks-blue.css']
+html_copy_source = True
 
 # -- Options for EPUB output
 epub_show_urls = 'footnote'
