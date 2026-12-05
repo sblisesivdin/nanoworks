@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Align project descriptions and package discovery metadata with the command-line scientific workflow; add a task-oriented capabilities guide linked to existing tutorials.
+
 - Save ML static energies, maximum atomic forces and evaluation status in a unit-labelled result table; document how to locate and interpret solver outputs.
 
 - Append basic engine and model implementation citations to Citations.md after successful mdsolve and mlsolve invocations.

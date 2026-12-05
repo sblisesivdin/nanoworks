@@ -22,16 +22,31 @@ version = {attr = "nanoworks.__version__"}
 [project]
 name = "nanoworks"
 dynamic = ["version"]
-description = " Nanoworks is a unified, high-level Python orchestrator for conducting DFT, MD and ML calculations"
+description = "Open-source command-line toolkit for materials simulations with DFT, molecular dynamics and machine-learned potentials"
 readme = "README.md"
 requires-python = ">=3.8" 
 license = { file = "LICENSE.md" }
 authors = [{name = "Sefer Bora Lisesivdin" }, {name = "Beyza Sarikavak-Lisesivdin"}]
+keywords = ["materials science", "density functional theory", "DFT", "molecular dynamics", "electronic structure", "Quantum ESPRESSO", "GPAW", "LAMMPS", "phonons", "machine-learned interatomic potentials"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+]
 dependencies = [
     "ase>=3.23.0",
     "spglib",
     "docutils"
 ]
+
+[project.urls]
+Homepage = "https://nanoworks.readthedocs.io/"
+Documentation = "https://nanoworks.readthedocs.io/en/latest/"
+Repository = "https://github.com/sblisesivdin/nanoworks"
+Issues = "https://github.com/sblisesivdin/nanoworks/issues"
+Changelog = "https://github.com/sblisesivdin/nanoworks/blob/main/RELEASE_NOTES.md"
 
 [project.optional-dependencies]
 

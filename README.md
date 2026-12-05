@@ -1,8 +1,3 @@
-> [!IMPORTANT]
-> **gpaw-tools** has evolved and is now called **Nanoworks**!
-> The **gpaw-tools** project began as a script that utilized only ASE and GPAW. Over the course of four years, it evolved into a comprehensive suite leveraging multiple libraries, including ASAP3, Phonopy, Elastic, OpenKIM, and now modern Machine Learning Potentials (MACE, CHGNet, SevenNet).
- 
-
 # Nanoworks
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![Issues:](https://img.shields.io/github/issues/sblisesivdin/nanoworks)](https://github.com/sblisesivdin/nanoworks/issues)
@@ -14,15 +9,52 @@
 
 The current ``main`` branch targets **27.2.0** and reports **27.2.0rc0** while unreleased.
 
-## Introduction
-**Nanoworks** is a unified, high-level Python interface for conducting Density Functional Theory (DFT), Molecular Dynamics (MD), and Machine Learning (ML) potential calculations. 
+## Computational materials science from the command line
 
-It acts as a wrapper and orchestrator for several powerful scientific libraries, making advanced materials simulation accessible through simple command-line tools.
+Nanoworks is an open-source command-line toolkit for reproducible materials
+simulations using density functional theory (DFT), molecular dynamics (MD),
+and machine-learned interatomic potentials (MLIPs/MLFFs).
 
-**Core Capabilities:**
-1.  **DFT (via GPAW, Quantum ESPRESSO & ASE):** The `dftsolve` tool provides the complete established workflow through GPAW and a native Quantum ESPRESSO backend. QE supports PBE ground-state, atomic and variable-cell geometry optimization, thermo_pw elasticity, DFT+U, spin-resolved DOS/PDOS, band, projected (fat) band, and pseudo-valence electron-density Cube calculations. Native QE `HSE06`, `HSE03`, and `PBE0` support ground-state, DOS/PDOS, band, projected-band, and density calculations.
-2. **MD (via ASAP3, LAMMPS, OpenKIM & native potentials):** The `mdsolve` tool provides a common molecular dynamics workflow with OpenKIM interatomic potentials. ASAP3 supports NVT Langevin dynamics; LAMMPS supports Langevin or Nose–Hoover NVT, NVE, and fully periodic 3D NPT and NPH dynamics with isotropic, anisotropic, or selected-axis pressure coupling.
-3.  **ML Potentials (New!):** The `mlsolve` tool enables geometry optimization, static, bulk EOS, 3D/2D elastic and bulk phonon calculations using Machine Learning Force Fields (MLFF), including **MACE**, **CHGNet**, and **SevenNet**.
+It coordinates established simulation engines rather than replacing them.
+Researchers describe a structure and calculation settings in a reusable input
+file, run a solver, and inspect the numerical results, logs and plots. Common
+calculation stages and post-processing are handled without writing a new
+workflow script for each study.
+
+| Command | Scientific tasks | Backends |
+| --- | --- | --- |
+| `dftsolve` | Structural relaxation, electronic structure, DOS/PDOS, bands and projected bands, charge/spin density, elastic, phonon and optical properties | Quantum ESPRESSO, GPAW |
+| `dftconverge` | Plane-wave cutoff, k-point sampling and lattice-scale studies | Quantum ESPRESSO, GPAW |
+| `mdsolve` | Classical molecular dynamics, trajectories and supported transport/structural analyses | ASAP3, LAMMPS; OpenKIM or supported native LAMMPS potentials |
+| `mlsolve` | Static energies/forces, structure optimization, bulk equation of state, elastic constants and bulk phonons | MACE, CHGNet, SevenNet |
+
+Capabilities depend on the backend, electronic method and model. See the
+[scientific capabilities](https://nanoworks.readthedocs.io/en/latest/capabilities.html)
+page for task-specific prerequisites, limitations and tutorial links.
+
+### A first calculation
+
+After installing Nanoworks, GPAW and its PAW datasets, run the bundled
+silicon bands and DOS example:
+
+```bash
+nanoworks --install-examples
+cd ~/.nanoworks/examples/Si-2atoms-optical
+dftsolve -p 4 -i Si-Step1-ground_dos_band.py -g Si_mp-149_primitive_Example.cif
+```
+
+Inspect the numerical tables, band/DOS plots and ground-state log in
+`Si-results/`. This is a qualitative teaching example; converge the
+scientific settings before using results in research. See the
+[full tutorial](https://nanoworks.readthedocs.io/en/latest/tutorials/silicon-gpaw.html)
+and the [installation guide](https://nanoworks.readthedocs.io/en/latest/installation.html).
+
+[Documentation](https://nanoworks.readthedocs.io/) ·
+[Tutorials](https://nanoworks.readthedocs.io/en/latest/tutorials.html) ·
+[Citation guide](https://nanoworks.readthedocs.io/en/latest/citing.html) ·
+[Releases](https://github.com/sblisesivdin/nanoworks/releases)
+
+Nanoworks was previously known as **gpaw-tools**.
 
 ## Installation
 
@@ -317,43 +349,19 @@ figures from saved JSON without rerunning GPAW or Quantum ESPRESSO.
 The package includes an `examples/` directory covering various scenarios. You can find the location of these examples by running the `nanoworks` command.
 
 ## Citing
-Please do not forget that Nanoworks is a wrapper/orchestrator software. For DFT calculations, it uses ASE together with GPAW or Quantum ESPRESSO, depending on the selected workflow and backend. GPAW elasticity uses the Elastic Python package; QE elasticity uses thermo_pw. It also uses ASAP3 or LAMMPS with the KIM database for interatomic interaction calculations and Phonopy for the phonon calculations. Therefore, you must know what you use and cite them properly. Here, the basic citation information of each package is given.
 
-### ASE 
-* Ask Hjorth Larsen et al. "[The Atomic Simulation Environment—A Python library for working with atoms](https://doi.org/10.1088/1361-648X/aa680e)" J. Phys.: Condens. Matter Vol. 29 273002, 2017.
+If Nanoworks contributes to your research, please cite:
 
-### GPAW
-* J. J. Mortensen, L. B. Hansen, and K. W. Jacobsen "[Real-space grid implementation of the projector augmented wave method](https://doi.org/10.1103/PhysRevB.71.035109)" Phys. Rev. B 71, 035109 (2005) and J. Enkovaara, C. Rostgaard, J. J. Mortensen et al. "[Electronic structure calculations with GPAW: a real-space implementation of the projector augmented-wave method](https://doi.org/10.1088/0953-8984/22/25/253202)" J. Phys.: Condens. Matter 22, 253202 (2010).
+B. Sarikavak-Lisesivdin and S. B. Lisesivdin,
+[**Nanoworks: A multi-scale python-based orchestrator for materials science simulations**](https://doi.org/10.1016/j.cocom.2026.e01362),
+*Computational Condensed Matter* **48**, e01362 (2026).
 
-### Quantum ESPRESSO
-* P. Giannozzi et al. "[QUANTUM ESPRESSO: a modular and open-source software project for quantum simulations of materials](https://doi.org/10.1088/0953-8984/21/39/395502)" J. Phys.: Condens. Matter 21, 395502 (2009) and P. Giannozzi et al. "[Advanced capabilities for materials modelling with Quantum ESPRESSO](https://doi.org/10.1088/1361-648X/aa8f79)" J. Phys.: Condens. Matter 29, 465901 (2017).
-
-### LAMMPS
-* A. P. Thompson et al. "[LAMMPS - a flexible simulation tool for particle-based materials modeling at the atomic, meso, and continuum scales](https://doi.org/10.1016/j.cpc.2021.108171)" Comput. Phys. Commun. 271, 108171 (2022).
-
-### KIM
-* E. B. Tadmor, R. S. Elliott, J. P. Sethna, R. E. Miller, and C. A. Becker "[The Potential of Atomistic Simulations and the Knowledgebase of Interatomic Models](https://doi.org/10.1007/s11837-011-0102-6)" JOM, 63, 17 (2011).
-
-### Elastic
-* P.T. Jochym, K. Parlinski and M. Sternik "[TiC lattice dynamics from ab initio calculations](https://doi.org/10.1007/s100510050823)", European Physical Journal B; 10, 9 (1999).
-
-### Phonopy
-* A. Togo "[First-principles Phonon Calculations with Phonopy and Phono3py](https://doi.org/10.7566/JPSJ.92.012001)", Journal of the Physical Society of Japan, 92(1), 012001 (2023).
-
-### MACE
-* Batatia, Ilyes, et al. "[MACE: Higher order equivariant message passing neural networks for fast and accurate force fields.](https://arxiv.org/abs/2206.07697)" arXiv preprint arXiv:2206.07697 (2022).
-
-### CHGNet
-* Deng, Bowen, et al. "[CHGNet as a pretrained universal graph neural network for charge-informed atomistic modeling.](https://doi.org/10.1038/s42256-023-00716-3)" Nature Machine Intelligence 5.9: 1031-1041 (2023).
-
-### SevenNet
-* Park, Yurum, et al. "[SevenNet: A Scalable Equivariant Neural Network for Universal Atomistic Modeling.](https://doi.org/10.1021/acs.jctc.4c00190)" Journal of Chemical Theory and Computation (2024).
-
-And for `Nanoworks` usage, please use the following citation:
-
-* B. Sarikavak-Lisesivdin, S.B. Lisesivdin "[Nanoworks: A multi-scale python-based orchestrator for materials science simulations](https://doi.org/10.1016/j.cocom.2026.e01362)" Comput. Condens. Mat. 48, e01362 (2026).
-
-Many other packages need to be cited. With GPAW, you may need to cite LibXC or cite for LCAO, TDDFT, and linear-response calculations. With Quantum ESPRESSO, you must also cite the pseudopotential library and any additional QE components used by the calculation. Please visit their pages for many other citation possibilities. For more you can visit [https://wiki.fysik.dtu.dk/ase/faq.html#how-should-i-cite-ase](https://wiki.fysik.dtu.dk/ase/faq.html#how-should-i-cite-ase), [https://wiki.fysik.dtu.dk/gpaw/faq.html#citation-how-should-i-cite-gpaw](https://wiki.fysik.dtu.dk/gpaw/faq.html#citation-how-should-i-cite-gpaw), and [https://openkim.org/how-to-cite/](https://openkim.org/how-to-cite/).
+Also cite the actual simulation engines, libraries, methods, datasets and
+models used. Development versions append basic references to `Citations.md`
+for completed calculations. This is a starting bibliography, not a complete
+scientific methods record. See the
+[citation guide](https://nanoworks.readthedocs.io/en/latest/citing.html)
+and [CITATION.cff](CITATION.cff) for details.
 
 ## Licensing
 This project is licensed under the [MIT license](LICENSE.md). Preserve the

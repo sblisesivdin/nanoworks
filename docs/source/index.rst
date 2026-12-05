@@ -1,55 +1,63 @@
 Nanoworks
 =========
 
+Nanoworks is an open-source command-line toolkit for reproducible materials
+simulations using density functional theory (DFT), molecular dynamics (MD),
+and machine-learned interatomic potentials (MLIPs/MLFFs). It coordinates
+established scientific engines with reusable input files and organized results.
+
 .. raw:: html
 
    <section class="nw-hero">
-     <h1>One Workflow for DFT, MD, and Machine-Learned Potentials</h1>
-     <p class="nw-lead">Configure and run computational materials simulations through a consistent, open-source Python interface.</p>
+     <h1>Command-Line Materials Simulations</h1>
+     <p class="nw-lead">Run electronic-structure, atomistic and materials-property calculations with reusable inputs rather than writing a new workflow script for each study.</p>
      <div class="nw-actions">
        <a class="nw-button nw-button-primary" href="#computational-workflows">Explore Nanoworks</a>
        <a class="nw-button nw-button-secondary" href="https://github.com/sblisesivdin/nanoworks">View on GitHub</a>
      </div>
-     <p class="nw-trust">Python-based · Open source · Reproducible workflows · Built for materials research</p>
+     <p class="nw-trust">Command-line tools · Open source · Reusable inputs · Scientific outputs</p>
    </section>
 
 Computational Workflows
 -----------------------
 
-Nanoworks provides three focused command-line solvers while keeping calculation
-settings explicit and reusable.
+Nanoworks provides four calculation commands while keeping scientific settings
+explicit and reusable. See :doc:`capabilities` for tasks, prerequisites,
+limitations and linked tutorials.
 
 .. raw:: html
 
-   <div class="nw-card-grid nw-card-grid-three">
+   <div class="nw-card-grid nw-card-grid-two">
      <article class="nw-card">
        <span class="nw-command">dftsolve</span>
        <h3>DFT Workflows</h3>
-       <p>Run electronic-structure and materials-property calculations through GPAW or Quantum ESPRESSO. GPAW provides the complete workflow; QE supports PBE workflows and native HSE06, HSE03, and PBE0 electronic workflows.</p>
+       <p>Run electronic-structure and materials-property calculations through Quantum ESPRESSO or GPAW, including supported geometry, density, phonon, elastic and optical workflows.</p>
        <a href="usage.html#dftsolve-formerly-gpawsolve-py">Explore DFT workflows →</a>
+     </article>
+     <article class="nw-card">
+       <span class="nw-command">dftconverge</span>
+       <h3>DFT Parameter Convergence</h3>
+       <p>Study cutoff energy, k-point sampling and lattice scale with QE or GPAW.</p>
+       <a href="dftconverge.html">Explore convergence workflows →</a>
      </article>
      <article class="nw-card">
        <span class="nw-command">mdsolve</span>
        <h3>Molecular Dynamics with ASAP3 and LAMMPS</h3>
-       <p>Run NVT Langevin dynamics with ASAP3 or LAMMPS, plus NVE and fully periodic 3D NPT dynamics with LAMMPS, using OpenKIM interatomic potentials.</p>
+       <p>Run NVT Langevin dynamics with ASAP3, or supported NVT, NVE, NPT and NPH workflows with LAMMPS, using OpenKIM or supported native LAMMPS potentials.</p>
        <a href="usage.html#mdsolve-formerly-asapsolve-py">Explore MD workflows →</a>
      </article>
      <article class="nw-card">
        <span class="nw-command">mlsolve</span>
        <h3>Machine-Learned Potentials</h3>
-       <p>Use MACE, CHGNet, and SevenNet for efficient structure optimization and atomistic calculations.</p>
+       <p>Use MACE, CHGNet, and SevenNet for static energies and forces, relaxation, bulk EOS, elastic constants and bulk phonons.</p>
        <a href="usage.html#mlsolve-new">Explore ML workflows →</a>
      </article>
    </div>
 
-GPAW currently provides the complete Nanoworks DFT workflow. Native QE support
-covers PBE ground-state, geometry-optimization, DFT+U, spin-resolved DOS/PDOS,
-band, projected-band, electron-density, DFPT phonon, and ``epsilon.x`` RPA
-optical calculations. Native QE
-``HSE06``, ``HSE03``, and ``PBE0`` support the electronic stages: ground,
-DOS/PDOS, band, projected-band, and density. QE hybrid geometry, elastic,
-phonon, and optical workflows are not supported yet.
-Semilocal QE elastic calculations use thermo_pw 2.1.0 with QE 7.4.1.
+The two DFT backends have different capabilities, especially for hybrid
+functionals, phonons and optical response. Check :doc:`capabilities` before
+choosing a method. The documented workflows do not imply that every engine
+version or parameter combination has been validated.
 
 Why Nanoworks?
 --------------
@@ -105,15 +113,19 @@ catalog, and :doc:`usage` for command-line support.
 A Familiar Command-Line Workflow
 --------------------------------
 
-Provide a structure, select a solver, and keep the calculation settings in a
-reusable Python input file.
+After installing Nanoworks, GPAW and its PAW datasets, try the bundled
+silicon bands and DOS tutorial:
 
 .. code-block:: console
 
-   $ dftsolve -p 8 -g structure.cif -i input.py
+   $ nanoworks --install-examples
+   $ cd ~/.nanoworks/examples/Si-2atoms-optical
+   $ dftsolve -p 4 -i Si-Step1-ground_dos_band.py -g Si_mp-149_primitive_Example.cif
 
-The same structure-and-input pattern is used by the molecular-dynamics and
-machine-learned-potential solvers.
+The numerical tables, plots and ground-state log are in ``Si-results/``.
+See :doc:`tutorials/silicon-gpaw` for the input and qualitative results.
+For research, converge the numerical settings. The same structure-and-input
+pattern is used by the other calculation commands.
 
 Get Started with Nanoworks
 --------------------------
@@ -209,6 +221,7 @@ Documentation
 
    installation
    tutorials
+   capabilities
    usage
    result_tables
    dftconverge

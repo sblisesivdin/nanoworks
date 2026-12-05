@@ -1,10 +1,10 @@
 About Nanoworks
 ===============
 
-Nanoworks is an open-source workflow orchestrator for computational materials
-science. It provides consistent, scriptable interfaces for density functional
-theory, molecular dynamics, and machine-learned interatomic-potential
-calculations.
+Nanoworks is an open-source command-line toolkit for reproducible materials
+simulations using density functional theory (DFT), molecular dynamics (MD),
+and machine-learned interatomic potentials (MLIPs/MLFFs). It orchestrates
+common simulation stages using explicit, reusable input files.
 
 Rather than replacing established scientific software, Nanoworks coordinates
 it. Scientific Python libraries and external simulation engines—including ASE,
@@ -60,7 +60,9 @@ Molecular Dynamics
 
 ``mdsolve`` provides molecular-dynamics workflows using OpenKIM interatomic
 potentials through ASAP3 or LAMMPS. ASAP provides NVT Langevin dynamics;
-LAMMPS provides NVT Langevin, NVE, and fully periodic 3D NPT dynamics.
+LAMMPS provides Langevin or Nose–Hoover NVT, NVE, and fully periodic 3D
+NPT and NPH dynamics, with supported native LAMMPS potentials as alternatives
+to OpenKIM.
 
 Machine-Learned Potentials
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -68,8 +70,11 @@ Machine-Learned Potentials
 ``mlsolve`` provides atomistic workflows using modern machine-learned
 potentials, including MACE, CHGNet, and SevenNet.
 
-See the :doc:`usage` and :doc:`examples` pages for currently documented
-commands, capabilities, and ready-to-run workflows.
+``dftconverge`` coordinates cutoff, k-point and lattice-scale studies with
+Quantum ESPRESSO or GPAW.
+
+See :doc:`capabilities`, :doc:`usage` and :doc:`tutorials` for documented
+commands, limitations and ready-to-run workflows.
 
 Design Principles
 -----------------
@@ -110,8 +115,7 @@ What Nanoworks Is Not
 ---------------------
 
 Nanoworks is not a replacement for GPAW, Quantum ESPRESSO, ASE, or the other
-scientific packages it uses. It is also not currently a graphical desktop
-application. Users should understand the computational methods, convergence
+scientific packages it uses. It is primarily a command-line toolkit. Users should understand the computational methods, convergence
 requirements, and citation responsibilities associated with their selected
 engines and models.
 
