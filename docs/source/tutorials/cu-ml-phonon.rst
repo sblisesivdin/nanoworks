@@ -8,10 +8,21 @@ Copper: phonons with MACE
 
 :download:`Download Cu-phonon.py <../../../nanoworks/examples/Bulk-Cu-ML-Phonon/Cu-phonon.py>`.
 
+**Companion input: Cu-relax.py**
+
+.. literalinclude:: ../../../nanoworks/examples/Bulk-Cu-ML-Elastic/Cu-relax.py
+   :language: python
+   :lines: 5-
+   :caption: Cu-relax.py
+
+:download:`Download Cu-relax.py <../../../nanoworks/examples/Bulk-Cu-ML-Elastic/Cu-relax.py>`.
+
 Run
 ---
 
-Requires the MACE model.
+Requires the MACE model. Continue to the phonon command only after the
+relaxation has converged; use the relaxed structure rather than an old
+output file.
 
 .. code-block:: bash
 

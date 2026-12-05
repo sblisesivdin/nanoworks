@@ -11,9 +11,13 @@ Silicon: phonons (QE)
 Run
 ---
 
-Requires QE and the managed pseudopotentials.
+Requires QE (``pw.x``, ``ph.x``, ``q2r.x`` and ``matdyn.x``) and the
+managed pseudopotentials.
 
-GPAW uses Phonopy displacements; QE uses native DFPT for this shared input.
+``-E QE`` selects native DFPT for this shared input. ``Phonon_supercell``
+sets the DFPT q-grid, not a displaced supercell. QE reuses the ground-state
+electronic cutoff and k mesh; the finite-displacement cutoff, k mesh and
+``Phonon_displacement`` settings do not control this DFPT calculation.
 
 .. code-block:: bash
 
@@ -29,8 +33,8 @@ Results
    results, optimize the structure where appropriate and converge the
    numerical settings.
 
-The result directory uses the CIF stem. Read frequency against path
-distance in the band table and frequency against mode count in the phonon DOS.
+The result directory uses the CIF stem. Read frequency versus reciprocal-space path distance in the band table;
+the phonon DOS is a mode density as a function of frequency.
 A two-atom primitive cell has three acoustic and three optical branches. Negative
 frequencies indicate imaginary modes. Small acoustic residuals near Gamma
 need numerical convergence checks before diagnosing an instability.

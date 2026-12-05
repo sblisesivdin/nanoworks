@@ -20,7 +20,8 @@ Silicon: compare QE and GPAW RPA spectra
 Run
 ---
 
-Requires QE, GPAW and their potentials.
+Requires QE with epsilon.x, managed norm-conserving PBE pseudopotentials,
+and GPAW with its PAW datasets.
 
 .. code-block:: bash
 
@@ -40,6 +41,8 @@ Results
 Compare the two result directories given by ``Outdirname``. Both inputs
 match physical sampling and a 0.10 eV full linewidth. QE and GPAW use
 different ``Opt_eta`` conventions, so their numbers differ intentionally.
-Compare converged peak shapes and spectral weight using the DAT tables.
+Compare peak shapes and spectral weight using the DAT tables after
+independent convergence checks. Matching the linewidth and nominal mesh
+does not make the different response approximations or potentials identical.
 No newly calculated matched-width spectra are bundled.
 See :doc:`../examples/silicon-rpa-cross-engine-audit` for the earlier diagnostic.

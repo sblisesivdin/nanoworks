@@ -11,7 +11,9 @@ NiO: antiferromagnetic DFT+U phonons (QE)
 Run
 ---
 
-Requires QE and the managed pseudopotentials.
+Requires QE, the managed pseudopotentials and Phonopy. The supplied
+``Hubbard_U`` selects the finite-displacement phonon route rather than
+native QE DFPT.
 
 .. code-block:: bash
 
@@ -29,8 +31,8 @@ Results
 
 Results are in ``NiO-QE-phonon-results/``. First verify that opposite Ni
 layers keep opposite magnetic moments after SCF. Read phonon bands and DOS
-only for that magnetic state. The finite-displacement supercell has
-12 branches per four-atom reference cell. Negative frequencies require
+only for that magnetic state. The four-atom reference cell has 12 phonon branches; the larger displaced
+supercell is used to calculate the force constants. Negative frequencies require
 force, displacement and supercell convergence checks.
 
 .. figure:: ../_static/examples/nio-qe-hubbard-phonons.svg

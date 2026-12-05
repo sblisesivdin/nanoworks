@@ -11,7 +11,9 @@ Silicon: HSE06 bands and DOS (QE)
 Run
 ---
 
-Requires QE and the managed pseudopotentials.
+Requires QE and the managed pseudopotentials. Use a separate example copy
+from the GPAW HSE06 tutorial: both inputs use the CIF stem as the result
+directory.
 
 .. code-block:: bash
 

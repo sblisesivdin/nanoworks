@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Clarify DFPT versus finite-displacement phonon inputs, add missing companion tutorial inputs, and document additional backend and result-directory precautions.
+
 - Clarify tutorial version matching, result-directory reuse, QE SOC/optical prerequisites and the historical GPAW SOC DOS limitation without changing scientific example settings.
 
 - Generate the local HTML manual from the shared Sphinx sources during wheel builds, report its location in nanoworks --version, and use the Read the Docs version-specific canonical URL online.

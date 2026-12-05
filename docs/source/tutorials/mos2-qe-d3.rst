@@ -8,12 +8,23 @@ Bulk MoS2: compare dispersion corrections (QE)
 
 :download:`Download MoS2-with-vdW.py <../../../nanoworks/examples/Bulk-MoS2-vdW/MoS2-with-vdW.py>`.
 
+**Companion input: MoS2-wo-vdW.py**
+
+.. literalinclude:: ../../../nanoworks/examples/Bulk-MoS2-vdW/MoS2-wo-vdW.py
+   :language: python
+   :lines: 5-
+   :caption: MoS2-wo-vdW.py
+
+:download:`Download MoS2-wo-vdW.py <../../../nanoworks/examples/Bulk-MoS2-vdW/MoS2-wo-vdW.py>`.
+
 Run
 ---
 
 Requires QE and the managed pseudopotentials.
 
-``-E QE`` selects QE for these shared inputs.
+``-E QE`` selects QE for these shared inputs. Use a separate example copy
+from the GPAW MoS2 tutorial because the non-D3 input has the same output
+folder in both engines.
 
 .. code-block:: bash
 
