@@ -4,6 +4,7 @@
 
 graft nanoworks
 graft docs/source
+graft skills
 include docs/requirements.txt
 include CONTRIBUTING.md
 include CODE_OF_CONDUCT.md

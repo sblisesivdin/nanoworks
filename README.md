@@ -59,6 +59,12 @@ rendered for offline use. Run `nanoworks --version` to locate the local HTML
 manual after installing a wheel. Use the website version selector to match
 your installed release.
 
+For AI agents, the [official Nanoworks Agent Skill](skills/nanoworks/SKILL.md)
+provides task selection, execution, verification and reporting guidance.
+The [documentation index](https://nanoworks.readthedocs.io/en/latest/llms.txt)
+helps locate the relevant scientific documentation. Use the matching release
+or the installed copy rather than mixing documentation versions.
+
 Nanoworks was previously known as **gpaw-tools**.
 
 ## Installation

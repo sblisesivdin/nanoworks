@@ -1,0 +1,27 @@
+# Nanoworks
+
+> Nanoworks is an open-source command-line toolkit for reproducible materials simulations using DFT, molecular dynamics and machine-learned interatomic potentials. It coordinates established engines using reusable input files and organized results.
+
+Use the version of this documentation corresponding to the installed Nanoworks release. Run `nanoworks --version` to locate the bundled local manual where available. Capabilities depend on the selected backend, method and potential. Tutorial outputs are illustrative, not a certification of convergence.
+
+## Start here
+
+- [Agent Skill](nanoworks/SKILL.md): Official provider-independent instructions for selection, execution, verification and reporting.
+- [Scientific capabilities](capabilities.html): Match a scientific task to a command, prerequisites, example and limitations.
+- [Installation](installation.html): Install Nanoworks and configure the selected engine and data.
+- [Tutorials](tutorials.html): Input-first examples with commands and recorded results.
+
+## Reference
+
+- [Usage](usage.html): Commands, preflight, overrides, dry-run, outputs and replotting.
+- [Input keywords](input_file_keywords.html): Supported input settings and backend-specific behavior.
+- [DFT convergence](dftconverge.html): Cutoff, k-point and lattice-scale studies.
+- [Result tables](result_tables.html): Numeric formats, units and interpretation.
+- [Citing](citing.html): Nanoworks and scientific component references.
+- [Numerical validation](reference_cases.html): Recorded numerical audits and troubleshooting.
+- [Release notes](release_notes.html): Changes and version-specific behavior.
+
+## Optional
+
+- [Repository](https://github.com/sblisesivdin/nanoworks): Source code, bundled examples and issues.
+- [Releases](https://github.com/sblisesivdin/nanoworks/releases): Published versions.

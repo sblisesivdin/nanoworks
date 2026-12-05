@@ -34,6 +34,9 @@ def test_build_copies_rendered_tree_and_removes_stale_files(tmp_path, monkeypatc
         for name in ('index.html', 'tutorials.html', 'capabilities.html',
                      'searchindex.js'):
             (site / name).write_text(name)
+        (site / 'llms.txt').write_text('# Nanoworks')
+        (site / 'nanoworks').mkdir()
+        (site / 'nanoworks' / 'SKILL.md').write_text('skill')
         for name in ('_static', '_sources', '_images', '_downloads'):
             (site / name).mkdir()
             (site / name / 'sample').write_text(name)
@@ -43,6 +46,8 @@ def test_build_copies_rendered_tree_and_removes_stale_files(tmp_path, monkeypatc
     assert (destination / 'index.html').read_text() == 'index.html'
     assert (destination / '_images' / 'sample').is_file()
     assert (destination / '_downloads' / 'sample').is_file()
+    assert (destination / 'llms.txt').is_file()
+    assert (destination / 'nanoworks' / 'SKILL.md').read_text() == 'skill'
     assert not (destination / 'stale.html').exists()
     assert not (destination / 'doctrees').exists()
 

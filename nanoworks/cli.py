@@ -122,6 +122,9 @@ def print_version_information():
     docs_path = find_documentation()
     if docs_path is not None:
         print(f"Documentation: {docs_path}")
+        skill_path = docs_path.parent / "nanoworks" / "SKILL.md"
+        if skill_path.is_file():
+            print(f"Agent skill: {skill_path}")
     else:
         print("Local HTML documentation not found. See https://nanoworks.readthedocs.io/")
 

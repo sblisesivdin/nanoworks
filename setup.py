@@ -32,7 +32,8 @@ def build_documentation(root, destination):
             cwd=root, env=env, check=True,
         )
         for required in ('index.html', 'tutorials.html', 'capabilities.html',
-                         'searchindex.js', '_static', '_sources'):
+                         'searchindex.js', '_static', '_sources', 'llms.txt',
+                         'nanoworks/SKILL.md'):
             if not (site / required).exists():
                 raise RuntimeError(f'Missing documentation build output: {required}')
         if destination.exists():

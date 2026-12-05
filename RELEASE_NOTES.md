@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Add the official provider-independent Nanoworks Agent Skill and a version-relative llms.txt documentation index; include both in the web and bundled HTML manuals.
+
 - Clarify DFPT versus finite-displacement phonon inputs, add missing companion tutorial inputs, and document additional backend and result-directory precautions.
 
 - Clarify tutorial version matching, result-directory reuse, QE SOC/optical prerequisites and the historical GPAW SOC DOS limitation without changing scientific example settings.

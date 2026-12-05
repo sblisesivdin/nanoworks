@@ -61,5 +61,8 @@ html_static_path = ['_static']
 html_css_files = ['nanoworks-blue.css']
 html_copy_source = True
 
+# Publish the same raw agent resources in the web and bundled HTML manuals.
+html_extra_path = ['llms.txt', '../../skills']
+
 # -- Options for EPUB output
 epub_show_urls = 'footnote'

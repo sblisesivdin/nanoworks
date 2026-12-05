@@ -181,6 +181,15 @@ From gpaw-tools to Nanoworks
    project and extends its original ASE and GPAW workflow toward a broader
    computational materials platform. Read more on the :doc:`about` page.
 
+Agent Skill and documentation index
+-----------------------------------
+
+For AI tools that can run command-line workflows, the official
+`Nanoworks Agent Skill <nanoworks/SKILL.md>`_ provides task selection,
+execution, verification and reporting guidance. It uses the same scientific
+manual and examples as researchers. The `llms.txt <llms.txt>`_ file is a
+concise navigation index for this documentation version.
+
 Community
 ---------
 
