@@ -35,6 +35,7 @@ import warnings
 import runpy
 import nanoworks
 from nanoworks.citations import ml_citation_components, publish_simulation_citations
+from nanoworks.tableio import DatWriter
 import numpy as np
 from pathlib import Path
 import os
@@ -218,6 +219,20 @@ def get_ml_calculator(model_type, device='cpu', **kwargs):
         sys.exit(f"Error: Unknown model type '{model_type}'. Supported options: mace, chgnet, sevennet")
 
 
+def write_static_result(config, struct, natoms, energy, max_force, exit_code):
+    """Save the static calculation outcome without additional model evaluations."""
+    path = Path(config.out_file).parent / (Path(struct).name + '-ML-STATIC-Result.dat')
+    with path.open('w', encoding='utf-8') as stream:
+        writer = DatWriter(stream)
+        writer.writerow(['Status', 'NanoworksVersion', 'Model', 'Device', 'Atoms',
+                         'TotalEnergy(eV)', 'MaxForce(eV/A)'])
+        writer.writerow(['success' if exit_code == 0 else 'failed',
+                         nanoworks.__version__, config.model.lower(), config.device,
+                         natoms, energy if exit_code == 0 else None,
+                         max_force if exit_code == 0 else None])
+    return path
+
+
 def get_optimizer(name):
     """Return the requested ASE optimizer, rejecting unsupported names."""
     optimizers = {'BFGS': BFGS, 'FIRE': FIRE, 'LBFGS': LBFGS}
@@ -326,10 +341,13 @@ def main():
         exit_code = run_eos(atoms, config, struct, optimizer_class)
     elif config.task == 'static':
         print("--- Starting Static Calculation ---")
+        pe = fmax = None
         try:
             pe = atoms.get_potential_energy()
             forces = atoms.get_forces()
             fmax = np.max(np.linalg.norm(forces, axis=1))
+            if not np.isfinite(pe) or not np.isfinite(fmax):
+                raise ValueError("Non-finite static energy or force.")
             
             print(f"Potential Energy : {pe:.6f} eV")
             print(f"Max Force        : {fmax:.6f} eV/Å")
@@ -344,6 +362,14 @@ def main():
         except Exception as e:
             print(f"Calculation Error: {e}")
             exit_code = 1
+
+        if world.rank == 0:
+            try:
+                result_path = write_static_result(config, struct, len(atoms), pe, fmax, exit_code)
+                print(f"Static result    : {result_path}")
+            except (OSError, ValueError) as exc:
+                print(f"Could not write static result: {exc}", file=sys.stderr)
+                exit_code = 1
 
     elif config.task == 'optimize':
         print(f"--- Starting Geometry Optimization ({config.optimizer}) ---")
@@ -386,7 +412,7 @@ def main():
 
     if exit_code == 0 and world.rank == 0:
         publish_simulation_citations(
-            Path(config.Outdirname or struct).resolve(),
+            Path(config.out_file).parent,
             f'mlsolve ({config.model.lower()})', [config.task],
             ml_citation_components(config.model),
         )

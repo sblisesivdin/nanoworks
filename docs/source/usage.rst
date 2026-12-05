@@ -570,6 +570,12 @@ Optimize a structure using MACE (assuming parameters are in `ml_input.py`)
 
 **Supported Models:** `mace`, `chgnet`, `sevennet`
 
+Set ``task = 'static'`` to evaluate the total energy and maximum atomic force
+without changing the structure. The result is printed and saved as
+``<structure>-ML-STATIC-Result.dat`` in the output directory, with units,
+model, device, Nanoworks version and calculation status. A failed evaluation
+has status ``failed`` and missing numerical results (``nan``).
+
 Set ``task = 'eos'`` for a 3D bulk volume scan with equilibrium volume, bulk
 modulus and pressure derivative. The workflow saves raw data, sampled
 structures, JSON metadata and a PNG graph. See :ref:`mlsolve_keywords` and the
@@ -584,6 +590,29 @@ finite-displacement forces. Signed THz frequencies, raw force caches, force
 constants, JSON diagnostics and a PNG plot are retained. Start from a relaxed
 cell; converge supercell size, displacement amplitude and q sampling. See
 :ref:`mlsolve_keywords` and ``Bulk-Cu-ML-Phonon``.
+
+Reading calculation results
+---------------------------
+
+Check the command's exit status and current log before interpreting saved
+files. A previous calculation may have left results in the same directory.
+A successful command does not by itself establish numerical convergence
+with respect to all scientific parameters.
+
+* DFT: engine input and log files, stage-specific result tables and plots,
+  final structures and saved ground states. Inspect the ground-state log
+  for energy, electronic settings and convergence.
+* Convergence: ``convergence-results.dat`` contains the sampled energies;
+  ``convergence-results.json`` records selections and sweep metadata.
+* MD: ``*-Energy.dat`` contains the simulation energy, temperature and
+  available pressure and volume records; trajectory and final structure
+  files accompany the numerical data.
+* ML: static result tables, optimization logs and structures, or the
+  task-specific EOS, elastic and phonon result files described above.
+
+Numerical ``.dat`` files use whitespace-separated columns with units in
+their headers. ``Citations.md`` provides basic references for completed
+work, not a guarantee of convergence or a complete methods record.
 
 nanoworks
 ------------
