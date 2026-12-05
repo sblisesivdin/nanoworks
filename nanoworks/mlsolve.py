@@ -49,7 +49,7 @@ except ImportError as err:
     print(repr(err))
     sys.exit("Error: ASE (Atomic Simulation Environment) library not found.")
 
-# Suppress warnings (clean output)
+# Suppress warning messages.
 warnings.filterwarnings("ignore")
 
 from dataclasses import dataclass, field
@@ -106,7 +106,6 @@ def config_from_file(inputfile, geometryfile):
     finally:
         sys.path[:] = original_path
     
-    # Create MLConfig instance
     config = MLConfig(**{k: v for k, v in config_dict.items() if k in MLConfig.__dataclass_fields__})
     
     # If there is a CIF input, use it. Otherwise use the bulk configuration provided above.
@@ -137,7 +136,7 @@ def config_from_file(inputfile, geometryfile):
     return struct, config
 
 # -----------------------------------------------------------------------------
-# SECTION 1: CALCULATOR FACTORY
+# Calculator factory
 # -----------------------------------------------------------------------------
 
 def get_ml_calculator(model_type, device='cpu', **kwargs):
@@ -155,7 +154,7 @@ def get_ml_calculator(model_type, device='cpu', **kwargs):
     """
     model_type = model_type.lower()
     
-    # --- MACE Configuration ---
+    # MACE
     if model_type == 'mace':
         try:
             from mace.calculators import mace_mp, mace_off
@@ -176,7 +175,7 @@ def get_ml_calculator(model_type, device='cpu', **kwargs):
         except ImportError:
             sys.exit("Error: MACE library is not installed. Install with: pip install mace-torch")
 
-    # --- CHGNet Configuration ---
+    # CHGNet
     elif model_type == 'chgnet':
         try:
             from chgnet.model import CHGNet
@@ -198,7 +197,7 @@ def get_ml_calculator(model_type, device='cpu', **kwargs):
         except Exception as e:
             sys.exit(f"Error loading CHGNet: {e}\n")
 
-    # --- SevenNet Configuration ---
+    # SevenNet
     elif model_type == 'sevennet':
         try:
             import torch
@@ -229,14 +228,13 @@ def get_optimizer(name):
         ) from exc
 
 # -----------------------------------------------------------------------------
-# SECTION 2: ARGUMENT PARSING & MAIN LOGIC
+# Command-line interface
 # -----------------------------------------------------------------------------
 
 # Version
 __version__ = nanoworks.__version__
 
 def main():
-    # Start time
     t0 = time.time()
     
     parser = argparse.ArgumentParser(
@@ -259,7 +257,6 @@ def main():
 
     parprint(nanoworks.format_startup_banner('mlsolve'), flush=True)
 
-    # Load struct and config
     struct, config = config_from_file(inputfile=args.input, geometryfile=args.geometry)
 
     if config.task not in ('static', 'optimize', 'eos', 'elastic', 'phonon'):
@@ -299,14 +296,14 @@ def main():
     print(f"  Device          : {config.device}")
     print("=========================================================\n")
 
-    # 4. Read geometry
+    # Report the loaded structure.
     atoms = config.bulk_configuration
     print(f"Structure Loaded: {atoms.get_chemical_formula()}")
     print(f"Number of Atoms: {len(atoms)}")
     print(f"Cell           : {atoms.cell.cellpar().round(3)}\n")
 
 
-    # 5. Initialize and attach the calculator
+    # Attach the calculator.
     calculator_params = config.__dict__.copy()
     model_type = calculator_params.pop('model')
     device_param = calculator_params.pop('device')
@@ -318,7 +315,7 @@ def main():
     )
     atoms.calc = calc
 
-    # 6. Execute task
+    # Dispatch the selected task.
     exit_code = 0
     if config.task == 'phonon':
         exit_code = run_phonon(atoms, config, struct)
@@ -359,7 +356,6 @@ def main():
             print("Info: Relaxing atomic positions only (Fixed cell).")
             opt_target = atoms
 
-        # Optimizer selection
         dyn = optimizer_class(opt_target, trajectory=config.trajectory, logfile=config.logfile)
 
         try:
@@ -387,7 +383,6 @@ def main():
             except Exception as save_error:
                 print(f"Could not save the current structure: {save_error}")
 
-    # 7. End
     elapsed = time.time() - t0
     print(f"\nTotal Time: {elapsed:.2f} seconds")
     print(f"Exit status: {exit_code}")

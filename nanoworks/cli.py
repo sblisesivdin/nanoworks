@@ -125,7 +125,6 @@ def print_version_information():
     print("You can install pseudopotantions for QE with --install-qe-pseudos")
 
 def deploy_examples():
-    # Find the user's home directory
     home_dir = os.path.expanduser("~")
     target_dir = os.path.join(home_dir, ".nanoworks", "examples")
     
@@ -137,10 +136,8 @@ def deploy_examples():
     print(f"Copying Nanoworks examples to '{target_dir}'...")
     
     try:
-        # Locate the 'examples' directory within the installed package
         source_dir = pkg_resources.files(nanoworks).joinpath("examples")
         
-        # Copy the directory tree to the target location
         shutil.copytree(source_dir, target_dir)
         print("Success! You can find the examples in the ~/.nanoworks/examples directory.")
     except Exception as e:
@@ -156,7 +153,6 @@ def find_package_folder(folder_name):
     2. Sibling to the package directory (e.g., repo-root/folder)
     3. sys.prefix/share/nanoworks/folder (standard data location)
     """
-    # nanoworks.__file__ points to .../nanoworks/__init__.py
     package_dir = Path(nanoworks.__file__).parent
     
     # 1. Check inside package (if installed as package data)
@@ -201,7 +197,6 @@ def main():
     if args.pseudo_family != 'pseudodojo' and not args.install_qe_pseudos:
         parser.error('--pseudo-family requires --install-qe-pseudos')
 
-    # If the user passes the --install-examples flag, run the function and exit
     if args.install_examples:
         sys.exit(0 if deploy_examples() else 1)
     

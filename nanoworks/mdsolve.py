@@ -2931,7 +2931,7 @@ def _run_md_engine(
 Scaled = False # Scaled or Cartesian coordinates
 Manual_PBC = False # If you need manual constraint axis
 
-# If Manual_PBC is true then change following:
+# Periodic boundary conditions when Manual_PBC is enabled.
 PBC_constraints = [True, True, False]
 
 # If you do not want to use a CIF file for geometry, please provide
@@ -2958,14 +2958,11 @@ bulk_configuration = Atoms(
 # -------------------------------------------------------------
 
 def main():
-    # Start time
     time0 = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(time.time()))
-    # To print Description variable with argparse
     class RawFormatter(HelpFormatter):
         def _fill_text(self, text, width, indent):
             return "\n".join([textwrap.fill(line, width) for line in textwrap.indent(textwrap.dedent(text), indent).splitlines()])
 
-    # Arguments parsing
     parser = ArgumentParser(prog ='mdsolve.py', description=Description, formatter_class=RawFormatter)
 
 
@@ -3331,17 +3328,14 @@ def main():
         # Use the geometry file's directory and stem for the output folder name
         if inFile is not None:
             structdir = Path(inFile).resolve().parent
-            structpath = (structdir / struct_name).resolve() # Now uses struct_name directly
+            structpath = (structdir / struct_name).resolve()
         else:
-            # Fallback if inFile is not available (though it should be mandatory)
+            # Fallback when no geometry file is available.
             structpath = (base_directory / "results").resolve()
 
     if not os.path.isdir(structpath):
         os.makedirs(structpath, exist_ok=True)
 
-    # Always use the geometry file's stem for the base name of the files
-    # This ensures consistency: output files inside the folder named after the geometry file,
-    # also start with the geometry file's stem.
     struct_base = os.path.join(str(structpath), struct_name)
 
     initial_structure = bulk_configuration.copy()
@@ -3722,7 +3716,7 @@ def main():
             md_steps_per_cycle=MD_steps_per_cycle,
         )
 
-        # PRINT TO FILE PART -----------------------------------
+        # Write simulation results.
         _write_energy_csv(struct_prefix+'-Energy.dat', energy_records)
 
         with open(struct_prefix+'Results.py', 'w') as f:

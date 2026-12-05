@@ -516,7 +516,7 @@ def prepare_dos_calc(
 
     calc = load_gpaw_calc(filename)
 
-    # Safe parameter cleanup compatible with GPAW 26.7.0+
+    # Remove saved extensions before fixed-density preparation.
     try:
         if hasattr(calc.parameters, 'pop'):
             calc.parameters.pop('extensions', None)

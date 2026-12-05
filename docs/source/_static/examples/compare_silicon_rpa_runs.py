@@ -107,7 +107,7 @@ def window_max_step(rows, lower: float, upper: float) -> float:
 
 def inspect(path: Path, lower: float, upper: float, width: float) -> dict:
     rows = read_table(path)
-    # Report the peak in the SAME window used for the finite-window moments.
+    # Find the peak within the same energy window used for the moments.
     # Otherwise a large high-energy maximum outside --emax may be mistaken
     # for a peak belonging to the compared energy interval.
     selected = samples_in_window(rows, lower, upper)

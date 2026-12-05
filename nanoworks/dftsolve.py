@@ -43,7 +43,7 @@ def log_energy_consumption(meter, struct_name, engine):
     meter.end()
     energyresult = meter.result
    
-    # Safely handle potential None values from pyRAPL
+    # pyRAPL may return None for unavailable energy readings.
     duration = energyresult.duration if energyresult.duration is not None else 0.0
     pkg_energy = sum(energyresult.pkg) if energyresult.pkg is not None else 0.0
     dram_energy = sum(energyresult.dram) if energyresult.dram is not None else 0.0
@@ -843,7 +843,7 @@ class DFTConfig:
         
         for idx, proj in enumerate(self.Projections):
             if isinstance(proj, dict):
-                # Rebuild the dictionary with safe defaults if keys are missing
+                # Fill missing projection options.
                 safe_proj = {
                     'atoms': proj.get('atoms', []),
                     'orbital': proj.get('orbital', None),
@@ -859,7 +859,7 @@ class DFTConfig:
                     safe_proj['j'] = proj['j']
                 sanitized_projections.append(safe_proj)
         
-        # Replace the user's raw list with the safely formatted list
+        # Store the normalized projections.
         self.Projections = sanitized_projections
 
 
@@ -1065,7 +1065,6 @@ def struct_from_file(
         sys.path[:] = search_path
 
     
-    # Create DFTConfig instance
     config_values = {k: v for k, v in config_dict.items() if k in DFTConfig.__dataclass_fields__}
     config_values.update(overrides or {})
     config = DFTConfig(**config_values)
@@ -1168,8 +1167,8 @@ def struct_from_auto(
     # ---------------------------------------------------------
     # 2. Dimensionality & K-points (Vacuum detection)
     # ---------------------------------------------------------
-    # We want to avoid many k-points in vacuum directions.
-    # Heuristic: If cell length is large (>12 A) and atoms occupy < 50% of it, it's vacuum.
+    # Use one k-point along detected vacuum directions.
+    # Treat axes longer than 12 Å with an occupied span below half the cell length as vacuum directions.
     
     atoms_an = atoms.copy()
     atoms_an.center() # Center atoms to get correct span
@@ -1188,7 +1187,6 @@ def struct_from_auto(
     is_vacuum = [False, False, False]
     
     for i in range(3):
-        # Check for vacuum
         if cell_lengths[i] > 12.0 and spans[i] < (cell_lengths[i] * 0.5):
             is_vacuum[i] = True
             kpts[i] = 1
@@ -1198,7 +1196,6 @@ def struct_from_auto(
     config.Ground_kpts_z = kpts[2]
     config.Ground_kpts_density = None # Use explicit kpts
     
-    # Enable other calculations
     config.DOS_calc = True
     config.Band_calc = True
     
@@ -1210,7 +1207,6 @@ def struct_from_auto(
     if config.Phonon_calc:
         validate_phonon_settings(config)
     
-    # Determine output path
     input_dir = struct_path.parent
     structpath = input_dir / (config.Outdirname or struct_name)
     
@@ -1245,17 +1241,15 @@ def autoscale_y(ax, margin=0.1):
     import numpy as np
 
     def get_bottom_top(line):
-        # Force the data into numpy arrays to allow boolean masking
         xd = np.asarray(line.get_xdata())
         yd = np.asarray(line.get_ydata())
 
         lo, hi = ax.get_xlim()
 
-        # Create a boolean mask for the visible region
         mask = (xd > lo) & (xd < hi)
         y_displayed = yd[mask]
 
-        # Safety guard: if there is no data in the visible range, skip
+        # Skip empty visible ranges.
         if len(y_displayed) == 0:
             return np.nan, np.nan
 
@@ -1264,14 +1258,12 @@ def autoscale_y(ax, margin=0.1):
         top = np.max(y_displayed) + margin * h
         return bot, top
 
-    # Gather limits for all lines plotted in the axis
     lines = ax.lines
     bot_top = [get_bottom_top(line) for line in lines]
 
     # Filter out empty/invalid bounds
     bot_top = [bt for bt in bot_top if not np.isnan(bt[0])]
 
-    # Apply the new global min and max to the Y-axis
     if len(bot_top) > 0:
         bots, tops = zip(*bot_top)
         ax.set_ylim(min(bots), max(tops))
@@ -1418,7 +1410,7 @@ class dftsolve:
         self.struct = struct
         self.config = config
         
-        # For backward compatibility, expose config attributes as instance attributes
+        # Expose configuration attributes to the calculation methods.
         self.Engine = config.Engine
         if config.Phonon_calc:
             validate_phonon_settings(config)
@@ -1583,15 +1575,14 @@ class dftsolve:
         
         from nanoworks.localization import Translator
         
-        # Control localisation/localization
+        # Select the configured language, defaulting to English.
         if hasattr(self.config, 'Localization'):
             current_lang = self.config.Localization
         elif hasattr(self.config, 'Localisation'):
             current_lang = self.config.Localisation
         else:
-            current_lang = "en"  # İkisi de yoksa İngilizce
+            current_lang = "en"
             
-        # translator function
         self._t = Translator(lang_code=current_lang).get
 
     def _qe_scf_settings(self):
@@ -2215,7 +2206,7 @@ class dftsolve:
                     )
                 else:
                     parprint(f'Starting calculations with {actual_xc}...')
-                    # Fix the spacegroup in the geometric optimization if wanted
+                    # Preserve symmetry if requested.
                     if self.Geo_optim and self.Fix_symmetry:
                         self.bulk_configuration.set_constraint(
                             FixSymmetry(self.bulk_configuration)
@@ -2243,7 +2234,7 @@ class dftsolve:
                         gamma=ground_gamma,
                         nbands=self.Ground_num_of_bands,
                     )
-                # Wrapping for vdW
+                # Optional D3 correction.
                 if hasattr(self.config, 'vdW_calc') and self.config.vdW_calc.upper() == 'D3':
                     from ase.calculators.dftd3 import DFTD3
                     gpaw_calc = calc
@@ -2294,16 +2285,16 @@ class dftsolve:
 
                 calc.write(self.struct+'-GROUND-GPAW-Result-State.gpw', mode="all")
 
-                # Writes final configuration as CIF file
+                # Save the final structure.
                 write_cif(self.struct+f'-GROUND-{self.Engine}-Result-Final.cif', self.bulk_configuration)
             else:
                 parprint("Passing PW ground state calculation...")
-                # Control the ground state GPW file
+                # Require a saved ground-state GPW file.
                 if not os.path.exists(self.struct+'-GROUND-GPAW-Result-State.gpw'):
                     parprint('\033[91mERROR:\033[0m'+self.struct+'-GROUND-GPAW-Result-State.gpw file can not be found. It is needed in other calculations. Firstly, finish the ground state calculation. You must have \033[95mGround_calc = True\033[0m line in your input file. Exiting.')
                     sys.exit(1)
 
-            # A little clean-up
+            # Remove temporary D3 files.
             if hasattr(self.config, 'vdW_calc') and self.config.vdW_calc.upper() == 'D3':
                 clean_path = os.path.join(self.struct, "../..")
                 clean_path = os.path.normpath(clean_path)
@@ -2322,7 +2313,7 @@ class dftsolve:
         elif self.Mode == 'LCAO':
             if self.Ground_calc == True:
                 parprint("Starting LCAO ground state calculation...")
-                # Fix the spacegroup in the geometric optimization if wanted
+                # Preserve symmetry if requested.
                 if self.Geo_optim and self.Fix_symmetry:
                     self.bulk_configuration.set_constraint(
                         FixSymmetry(self.bulk_configuration)
@@ -2356,12 +2347,11 @@ class dftsolve:
                     ),
                 )
 
-                # Wrapping for vdW
+                # Optional D3 correction.
                 if hasattr(self.config, 'vdW_calc') and self.config.vdW_calc.upper() == 'D3':
                     from ase.calculators.dftd3 import DFTD3
                     gpaw_calc = calc
                     
-                    # wrap it
                     calc = DFTD3(dft=gpaw_calc, xc=self.config.XC_calc)
                     calc.write = gpaw_calc.write 
                     if hasattr(gpaw_calc, 'get_fermi_level'): calc.get_fermi_level = gpaw_calc.get_fermi_level
@@ -2383,13 +2373,12 @@ class dftsolve:
                     self.bulk_configuration.get_potential_energy()
                 calc.write(self.struct+'-GROUND-GPAW-Result-State.gpw', mode="all")
 
-                # Writes final configuration as CIF file
+                # Save the final structure.
                 write_cif(self.struct+f'-GROUND-{self.Engine}-Result-Final.cif', self.bulk_configuration)
-                # Print final spacegroup information
                 parprint("Final Spacegroup:",_spacegroup_label(self.bulk_configuration, symprec=1e-2))
             else:
                 parprint("Passing LCAO ground state calculation...")
-                # Control the ground state GPW file
+                # Require a saved ground-state GPW file.
                 if not os.path.exists(self.struct+'-GROUND-GPAW-Result-State.gpw'):
                     parprint('\033[91mERROR:\033[0m'+self.struct+'-GROUND-GPAW-Result-State.gpw file can not be found. It is needed in other calculations. Firstly, finish the ground state calculation. You must have \033[95mGround_calc = True\033[0m line in your input file. Exiting.')
                     sys.exit(1)
@@ -2735,7 +2724,6 @@ class dftsolve:
         # ELASTIC CALCULATION
         # -------------------------------------------------------------
         
-        # Start Elastic calc
         time151 = time.time()
 
         elastic_xc, resolved_setups, elastic_parallel, hybrid = (
@@ -2961,7 +2949,7 @@ class dftsolve:
         parprint(f"Cartesian stress-strain fit rank: {fit_info['rank']} of 6")
         Cij_GPa = Cij / GPa
 
-        # --- 2D vs. 3D handling (unchanged) ---
+        # Convert the elastic tensor for two-dimensional systems when applicable.
         cell_lengths = bulk_atoms.cell.lengths()  # [a, b, c]
         is2D = False
         if thickness or (cell_lengths[2] > 3 * max(cell_lengths[0], cell_lengths[1]) and abs(Cij_GPa[2,2]) < 1e-2):
@@ -3018,10 +3006,8 @@ class dftsolve:
                 print(f"Young's modulus (Hill avg): {E_hill:.2f} GPa", file=fd)
                 print(f"Poisson's ratio (Hill avg): {nu_hill:.3f}", file=fd)
         
-        # Finish elastic timing
         time152 = time.time()
 
-        # Write timings of calculation
         with paropen(self.struct+f'-TIMINGS-{self.Engine}-Log-Timings.txt', 'a') as f1:
             print('Elastic Calculation: ', round((time152-time151),2), end="\n", file=f1)
 
@@ -3186,7 +3172,6 @@ class dftsolve:
                 ax_soc.set_xlim(self.Energy_min, self.Energy_max)
                 ax_soc.legend()
 
-                # Draw scaling of DOS
                 if np.max(dos) > 0.0:
                     autoscale_y(ax_soc)
                 else:
@@ -3208,7 +3193,6 @@ class dftsolve:
             energies = rawdos.get_energies(npoints=self.DOS_npoints)
             shifted_energies = energies - ef
 
-            # Weights initialization
             pdossweightsdown = [0.0] * self.DOS_npoints
             pdospweightsdown = [0.0] * self.DOS_npoints
             pdospxweightsdown = [0.0] * self.DOS_npoints
@@ -3223,7 +3207,6 @@ class dftsolve:
             pdosfweightsdown = [0.0] * self.DOS_npoints
             totaldosweightsdown = [0.0] * self.DOS_npoints
 
-            # Writing RawPDOS
             with paropen(self.struct+'-DOS-GPAW-Result-Raw-PDOS-Each-Atom-Down.dat', "w") as fd:
                 print("AtomIndex(1) Element(1) " + table_header('Energy, s-total, p-total, pz, px, py, d-total, d3z2_r2, dzx, dyz, dx2_y2, dxy, f-total, TOTAL'), file=fd)
                 for j in range(0, self.bulk_configuration.get_global_number_of_atoms()):
@@ -3257,7 +3240,6 @@ class dftsolve:
                     for x in zip(shifted_energies, pdoss, pdosp, pdospz, pdospx, pdospy, pdosd, pdosd3z2_r2, pdosdzx, pdosdyz, pdosdx2_y2, pdosdxy, pdosf, dosspdf):
                         print(j + 1, chem_sym[j], *x, sep=" ", file=fd)
 
-            # Writing DOS
             parprint("Saving DOS for spin down...")
             dosweightsdown = rawdos.raw_dos(energies, spin=1, width=dos_settings['width_ev'])
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-DOS-Down.dat', "w") as fd:
@@ -3265,7 +3247,6 @@ class dftsolve:
                 for x in zip(shifted_energies, dosweightsdown):
                     print(*x, sep=" ", file=fd)
 
-            # Writing PDOS
             parprint("Saving PDOS for spin down...")
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-PDOS-Down.dat', "w") as fd:
                 print(table_header('Energy, s-total, p-total, pz, px, py, d-total, d3z2_r2, dzx, dyz, dx2_y2, dxy, f-total, TOTAL'), file=fd)
@@ -3279,7 +3260,6 @@ class dftsolve:
             energies = rawdos.get_energies(npoints=self.DOS_npoints)
             shifted_energies = energies - ef
 
-            # Weights initialization
             pdossweightsup = [0.0] * self.DOS_npoints
             pdospweightsup = [0.0] * self.DOS_npoints
             pdospxweightsup = [0.0] * self.DOS_npoints
@@ -3294,7 +3274,6 @@ class dftsolve:
             pdosfweightsup = [0.0] * self.DOS_npoints
             totaldosweightsup = [0.0] * self.DOS_npoints
 
-            # Writing RawPDOS
             with paropen(self.struct+'-DOS-GPAW-Result-Raw-PDOS-Each-Atom-Up.dat', "w") as fd:
                 print("AtomIndex(1) Element(1) " + table_header('Energy, s-total, p-total, pz, px, py, d-total, d3z2_r2, dzx, dyz, dx2_y2, dxy, f-total, TOTAL'), file=fd)
                 for j in range(0, self.bulk_configuration.get_global_number_of_atoms()):
@@ -3328,7 +3307,6 @@ class dftsolve:
                     for x in zip(shifted_energies, pdoss, pdosp, pdospz, pdospx, pdospy, pdosd, pdosd3z2_r2, pdosdzx, pdosdyz, pdosdx2_y2, pdosdxy, pdosf, dosspdf):
                         print(j + 1, chem_sym[j], *x, sep=" ", file=fd)
 
-            # Writing DOS
             parprint("Saving DOS for spin up...")
             dosweightsup = rawdos.raw_dos(energies, spin=0, width=dos_settings['width_ev'])
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-DOS-Up.dat', "w") as fd:
@@ -3336,7 +3314,6 @@ class dftsolve:
                 for x in zip(shifted_energies, dosweightsup):
                     print(*x, sep=" ", file=fd)
 
-            # Writing PDOS
             parprint("Saving PDOS for spin up...")
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-PDOS-Up.dat', "w") as fd:
                 print(table_header('Energy, s-total, p-total, pz, px, py, d-total, d3z2_r2, dzx, dyz, dx2_y2, dxy, f-total, TOTAL'), file=fd)
@@ -3366,7 +3343,6 @@ class dftsolve:
             pdosdx2_y2weights = [0.0] * self.DOS_npoints
             pdosfweights = [0.0] * self.DOS_npoints
 
-            # Writing RawPDOS
             with paropen(self.struct+'-DOS-GPAW-Result-Raw-PDOS-Each-Atom.dat', "w") as fd:
                 print("AtomIndex(1) Element(1) " + table_header('Energy, s-total, p-total, pz, px, py, d-total, d3z2_r2, dzx, dyz, dx2_y2, dxy, f-total, TOTAL'), file=fd)
                 for j in range(0, self.bulk_configuration.get_global_number_of_atoms()):
@@ -3385,7 +3361,7 @@ class dftsolve:
 
                     dosspdf = pdoss + pdosp + pdosd + pdosf
 
-                    # Weights accumulation (CRITICAL BUG FIXED HERE)
+                    # Accumulate orbital-resolved PDOS over atoms.
                     pdossweights = pdossweights + pdoss
                     pdospweights = pdospweights + pdosp
                     pdospxweights = pdospxweights + pdospx
@@ -3403,7 +3379,6 @@ class dftsolve:
                     for x in zip(shifted_energies, pdoss, pdosp, pdospz, pdospx, pdospy, pdosd, pdosd3z2_r2, pdosdzx, pdosdyz, pdosdx2_y2, pdosdxy, pdosf, dosspdf):
                         print(j + 1, chem_sym[j], *x, sep=" ", file=fd)
 
-            # Writing DOS
             parprint("Saving DOS...")
             dosweights = rawdos.raw_dos(energies, spin=None, width=dos_settings['width_ev'])
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-DOS.dat', "w") as fd:
@@ -3411,17 +3386,14 @@ class dftsolve:
                 for x in zip(shifted_energies, dosweights):
                     print(*x, sep=" ", file=fd)
 
-            # Writing PDOS
             parprint("Saving PDOS...")
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-PDOS.dat', "w") as fd:
                 print(table_header('Energy, s-total, p-total, pz, px, py, d-total, d3z2_r2, dzx, dyz, dx2_y2, dxy, f-total, TOTAL'), file=fd)
                 for x in zip(shifted_energies, pdossweights, pdospweights, pdospzweights, pdospxweights, pdospyweights, pdosdweights, pdosd3z2_r2weights, pdosdzxweights, pdosdyzweights, pdosdx2_y2weights, pdosdxyweights, pdosfweights, totaldosweights):
                     print(*x, sep=" ", file=fd)
 
-        # Finish DOS calc
         time22 = time.time()
 
-        # Write timings of calculation
         with paropen(self.struct+f'-TIMINGS-{self.Engine}-Log-Timings.txt', 'a') as f1:
             print(f'DOS calculation: {round((time22-time21),2)}', file=f1)
 
@@ -3445,24 +3417,23 @@ class dftsolve:
                 ax.plot(dosf[0], dosf[1], 'b', linewidth=1.5)
                 ax.fill_between(dosf[0], 0, dosf[1], facecolor='blue', alpha=0.2)
 
-            # Axis labels (Using multi-language infrastructure)
+            # Localized axis labels.
             ax.set_xlabel(self._t("fig_dos_xlabel"))
             ax.set_ylabel(self._t("fig_dos_ylabel"))
 
-            # Draw a vertical dashed black line exactly at 0 (Fermi Level)
+            # Mark the Fermi-level reference at zero.
             ax.axvline(x=0, color='k', linestyle='--', linewidth=1)
             ax.axhline(y=0, color='k', linewidth=0.8)
 
-            # X limits should now be pure min and max since we shifted the data
+            # The plotted energies are already relative to the Fermi level.
             ax.set_xlim(self.Energy_min, self.Energy_max)
 
             autoscale_y(ax)
 
-            # Layout and Saving
             plt.tight_layout()
             plt.savefig(self.struct+f'-DOS-{self.Engine}-Graph-DOS.png', dpi=300)
 
-            # Clear memory to prevent interference with upcoming Band/Optical calculations
+            # Release the figure before subsequent calculations.
             plt.close(fig)
 
     def _doscalc_qe(self):
@@ -5344,9 +5315,7 @@ class dftsolve:
         run_optical_exports(lambda: write_band_energy_tables(
             self.struct + '-BAND-GPAW', eps_skn, spin_labels))
 
-        # Finish Band calc
         time32 = time.time()
-        # Write timings of calculation
         with paropen(self.struct+f'-TIMINGS-{self.Engine}-Log-Timings.txt', 'a') as f1:
             print('Band calculation: ', round((time32-time31),2), end="\n", file=f1)
 
@@ -5379,7 +5348,6 @@ class dftsolve:
 
         from gpaw.dos import get_projector_numbers
 
-        # Get number of spins (1 for non-magnetic, 2 for spin-polarized)
         nspins = calc.get_number_of_spins()
 
         filename = f"{self.struct}-BAND-GPAW-Graph-Projected-Band.png"
@@ -5415,9 +5383,7 @@ class dftsolve:
 
         band_slice = calc.wfs.bd.get_slice()
 
-        # Loop over each spin channel
         for spin_index in range(nspins):
-            # Dynamic filename based on spin index
             if nspins == 1:
                 filename = f"{self.struct}-BAND-GPAW-Graph-Projected-Band.png"
             else:
@@ -5442,7 +5408,7 @@ class dftsolve:
                 color = proj.get('color', 'blue')
                 label = proj.get('label', f"Atoms: {atom_indices}")
 
-                # local weights matrice
+                # Local projection weights.
                 weights_local = np.zeros(energies.shape)
 
                 for kpt in calc.wfs.kpt_u:
@@ -5459,7 +5425,7 @@ class dftsolve:
                                 w_n = np.sum(np.abs(P_ani[a][:, proj_indices])**2, axis=1)
                             else:
                                 w_n = np.sum(np.abs(P_ani[a])**2, axis=1)
-                            # write weights to local k-point index
+                            # Accumulate weights in the global k-point row and local band slice.
                             weights_local[k, band_slice] += w_n
 
                 calc.world.sum(weights_local)
@@ -5469,7 +5435,6 @@ class dftsolve:
                 projection_data.append((weights_local, color, label))
 
             legend_handles = []
-            # draw
             def export_projected_plot():
                 import matplotlib.pyplot as plt
                 from matplotlib.lines import Line2D
@@ -5480,7 +5445,6 @@ class dftsolve:
                     for n in range(nbands):
                         ax.plot(x, energies[:, n], color='gray', lw=0.5, zorder=1)
 
-                    # Projections are scatters
                     for weights, color, label in projection_data:
                         # Draw all scatter points without legend labels
                         for n in range(nbands):
@@ -5554,7 +5518,7 @@ class dftsolve:
         # ALL-ELECTRON DENSITY
         # -------------------------------------------------------------
 
-        #Start Density calc
+        # Electron-density calculation.
         time41 = time.time()
         parprint("Starting All-electron density calculation...")
         calc = self.engine.load_gpaw_calc(
@@ -5570,23 +5534,21 @@ class dftsolve:
         if self.Spin_calc == True:
             pseudo_density = calc.get_pseudo_density()
             n = calc.get_all_electron_density(gridrefinement=self.Refine_grid)
-            # For spins
             npdown = calc.get_pseudo_density(spin=1)
             ndown = calc.get_all_electron_density(spin=1, gridrefinement=self.Refine_grid)
             npup = calc.get_pseudo_density(spin=0)
             nup = calc.get_all_electron_density(spin=0, gridrefinement=self.Refine_grid)
-            # Zeta
             nzeta = np.divide(nup - ndown, nup + ndown,
                              out=np.zeros_like(nup), where=(nup + ndown) != 0)
             npzeta = np.divide(npup - npdown, npup + npdown,
                               out=np.zeros_like(npup), where=(npup + npdown) != 0)
-            # Writing spin down pseudo and all electron densities to cube file with Bohr unit
+            # Export spin-down densities in electrons/Bohr³.
             write(self.struct+'-EDENSITY-GPAW-Result-All-electron_nall-Down.cube', self.bulk_configuration, data=ndown * Bohr**3)
             write(self.struct+'-EDENSITY-GPAW-Result-All-electron_npseudo-Down.cube', self.bulk_configuration, data=npdown * Bohr**3)
-            # Writing spin up pseudo and all electron densities to cube file with Bohr unit
+            # Export spin-up densities in electrons/Bohr³.
             write(self.struct+'-EDENSITY-GPAW-Result-All-electron_nall-Up.cube', self.bulk_configuration, data=nup * Bohr**3)
             write(self.struct+'-EDENSITY-GPAW-Result-All-electron_npseudo-Up.cube', self.bulk_configuration, data=npup * Bohr**3)
-            # Writing total pseudo and all electron densities to cube file with Bohr unit
+            # Export total densities in electrons/Bohr³.
             write(self.struct+'-EDENSITY-GPAW-Result-All-electron_nall-Total.cube', self.bulk_configuration, data=n * Bohr**3)
             write(self.struct+'-EDENSITY-GPAW-Result-All-electron_npseudo-Total.cube', self.bulk_configuration, data=pseudo_density * Bohr**3)
             # Zeta is dimensionless; vacuum grid points use zero polarization.
@@ -5595,13 +5557,11 @@ class dftsolve:
         else:
             pseudo_density = calc.get_pseudo_density()
             n = calc.get_all_electron_density(gridrefinement=self.Refine_grid)
-            # Writing pseudo and all electron densities to cube file with Bohr unit
+            # Export densities in electrons/Bohr³.
             write(self.struct+'-EDENSITY-GPAW-Result-All-electron_nall-Total.cube', self.bulk_configuration, data=n * Bohr**3)
             write(self.struct+'-EDENSITY-GPAW-Result-All-electron_npseudo-Total.cube', self.bulk_configuration, data=pseudo_density * Bohr**3)
             
-        # Finish Density calc
         time42 = time.time()
-        # Write timings of calculation
         with paropen(self.struct+f'-TIMINGS-{self.Engine}-Log-Timings.txt', 'a') as f1:
             print('Density calculation: ', round((time42-time41),2), end="\n", file=f1)
 
@@ -6228,7 +6188,6 @@ class dftsolve:
         self.config.bulk_configuration = self.bulk_configuration
         self.bulk_configuration.calc = calc
 
-        # Pre-process
         bulk_configuration_ph = convert_atoms_to_phonopy(self.bulk_configuration)
         phonon = Phonopy(bulk_configuration_ph, self.Phonon_supercell, log_level=1)
         phonon.generate_displacements(distance=self.Phonon_displacement)
@@ -6294,7 +6253,6 @@ class dftsolve:
         else:
             with paropen(self.struct+'-PHONON-GPAW-Log-Phonopy.txt', 'a') as f2:
                 print('Computing FCs',end="\n", file=f2)
-                #os.makedirs('force-sets', exist_ok=True)
             supercells = list(phonon.supercells_with_displacements)
             fnames = [self.struct+'-PHONON-GPAW-Result-Supercell-{:04}.npy'.format(i) for i in range(len(supercells))]
             # ASR and masses affect analysis; electronic force SCFs are mass-independent.
@@ -6314,7 +6272,6 @@ class dftsolve:
                 print('Writing FCs to {!r}'.format(phonon_path), end="\n", file=f2)
             collective_cache_call(save_verified_force_constants, phonon_path, cache_path,
                 phonon.force_constants, cache_settings, len(phonon.primitive), len(phonon.supercell))
-            #shutil.rmtree('force-sets')
 
         summary = self.struct + '-PHONON-GPAW-Result-Summary.json'
         collective_cache_call(write_json_atomic, summary,
@@ -6329,7 +6286,6 @@ class dftsolve:
             (self.Phonon_qpts_x, self.Phonon_qpts_y, self.Phonon_qpts_z), temperature, provenance)
         report = collective_cache_call(postprocess_gpaw_plan, plan, phonon)
         time52 = time.time()
-        # Write timings of calculation
         def write_timings():
             with open(self.struct + f'-TIMINGS-{self.Engine}-Log-Timings.txt', 'a', encoding='utf-8') as stream:
                 print('Phonon calculation: ', round(time52 - time51, 2), file=stream)
@@ -6601,7 +6557,7 @@ class dftsolve:
         # OPTICAL CALCULATION
         # -------------------------------------------------------------
 
-        #Start Optical calc
+        # Optical response calculation.
         time61 = time.time()
         
         ground_gamma = (
@@ -6660,7 +6616,7 @@ class dftsolve:
                     gamma=opt_gamma,
                 )
             except FileNotFoundError as err:
-                # output error, and return with an error code
+                # Report the error before exiting.
                 parprint('\033[91mERROR:\033[0mThe GPAW ground-state file is missing. Run Ground_calc=True in this input or provide the saved ground state.')
                 sys.exit(1)
 
@@ -6673,7 +6629,6 @@ class dftsolve:
             calc.diagonalize_full_hamiltonian(nbands=self.Opt_num_of_bands)  # diagonalize Hamiltonian
             calc.write(self.struct+'-OPTICAL-GPAW-Result-State.gpw', mode= 'all')  # write wavefunctions
 
-            #from mpi4py import MPI
             if self.Opt_calc_type == 'BSE':
                 from gpaw.response.bse import BSE
                 
@@ -6686,9 +6641,7 @@ class dftsolve:
                              mode='BSE',
                              integrate_gamma='sphere', txt=self.struct+'-OPTICAL-GPAW-Log-Calculation-BSE.txt')
 
-                # Getting dielectric function spectrum
                 parprint("Starting dielectric function calculation...")
-                # Writing to files
                 bse.get_dielectric_function(filename=self.struct+'-OPTICAL-GPAW-Result-Calculation-BSE_dielec.csv',
                                             eta=self.Opt_eta, w_w=np.linspace(self.Opt_min_en, self.Opt_max_en, self.Opt_num_of_data),
                                             write_eig=self.struct+'-OPTICAL-GPAW-Result-Calculation-BSE_eig.dat')
@@ -6704,7 +6657,6 @@ class dftsolve:
                                         ecut=self.Opt_cut_of_energy, txt=self.struct+'-OPTICAL-GPAW-Log-Calculation-RPA.txt')
                 # Writing to files as: omega, nlfc.real, nlfc.imag, lfc.real, lfc.imag
                 # Here lfc is local field correction
-                # Getting dielectric function spectrum
                 parprint("Starting dielectric function calculation...")
                 df.get_dielectric_function(direction='x', filename=self.struct+'-OPTICAL-GPAW-Result-Calculation-RPA_dielec_xdirection.csv')
                 df.get_dielectric_function(direction='y', filename=self.struct+'-OPTICAL-GPAW-Result-Calculation-RPA_dielec_ydirection.csv')
@@ -6720,9 +6672,7 @@ class dftsolve:
             parprint('\033[91mERROR:\033[0mNot implemented in LCAO mode yet.')
         else:
             parprint('\033[91mERROR:\033[0mNot implemented in FD mode yet.')
-        # Finish Optical calc
         time62 = time.time()
-        # Write timings of calculation
         with paropen(self.struct+f'-TIMINGS-{self.Engine}-Log-Timings.txt', 'a') as f1:
             print('Optical calculation: ', round((time62-time61),2), end="\n", file=f1)
         
@@ -9369,7 +9319,6 @@ def main():
 
     args = None
 
-    # Parse arguments
     try:
         if world.rank == 0:
             args = parser.parse_args()
@@ -9504,17 +9453,15 @@ def main():
                 sys.exit(1)
 
     except getopt.error as err:
-        # output error, and return with an error code
+        # Report the error before exiting.
         parprint (str(err))
 
     if not args.check and not args.dry_run and os.environ.get(STARTUP_BANNER_ENV) != '1':
         parprint(nanoworks.format_startup_banner('dftsolve'), flush=True)
 
-    # Start time
     time0 = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(time.time()))
 
     try:
-        # Load struct and config
         if args.auto:
             struct, config = struct_from_auto(
                 inFile,
@@ -9708,7 +9655,6 @@ def main():
             FILTERED_ARGS,
         )
     
-    # Write timings of calculation
     with paropen(
         struct
         + f'-TIMINGS-{config.Engine}-Log-Timings.txt',
@@ -9717,14 +9663,12 @@ def main():
         print("dftsolve.py execution timings (seconds):", end="\n", file=f1)
         print("Execution started:", time0, end="\n", file=f1)
 
-    # Load dftsolve() class with config and core numbers
     dftsolver = dftsolve(
         struct,
         config,
         parallel_cores=parallel_cores,
     )
 
-    # Run structure calculation
     if gpaw_stage_group != 'optical':
         dftsolver.structurecalc()
 
@@ -9762,7 +9706,7 @@ def main():
             elif gpaw_stage_group is None:
                 publish_dft_citations(Path(struct).parent, citation_components)
 
-    # Ending of timings
+    # Close the timing log.
     with paropen(
         struct
         + f'-TIMINGS-{config.Engine}-Log-Timings.txt',
