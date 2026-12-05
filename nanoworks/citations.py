@@ -9,6 +9,7 @@ Callers must supply components evidenced by the executed workflow.
 """
 
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 # Article fields follow the projects' citation guidance and DOI metadata.
 # Keep keys stable and preserve the complete author lists.
@@ -134,8 +135,17 @@ def render_bibtex(components):
 
 
 def write_citations(directory, components):
-    """Write the explicitly selected bibliography in an existing directory."""
+    """Atomically write the selected bibliography in an existing directory."""
     content = render_bibtex(components)
     path = Path(directory) / 'Citations.bib'
-    path.write_text(content, encoding='utf-8')
+    temporary = None
+    try:
+        with NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent,
+                                prefix='.Citations-', delete=False) as handle:
+            temporary = Path(handle.name)
+            handle.write(content)
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     return path

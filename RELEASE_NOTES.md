@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Write an invocation-specific Citations.bib after completed dftsolve stages, including conservative ground-state and phonon attribution and GPAW split-process aggregation.
+
 - Add repository citation metadata in CITATION.cff and extend the offline bibliography with explicit XC and method-specific references.
 
 - Add the initial offline citation registry and deterministic BibTeX writer for explicitly selected DFT workflow components, and update citation guidance. Automatic runtime collection is not yet connected.

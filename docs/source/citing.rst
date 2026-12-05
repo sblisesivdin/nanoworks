@@ -167,6 +167,29 @@ PW92 and PZ81 LDA, HSE03, HSE06, PBE0, DFPT and D3. These are selected
 as distinct, explicitly identified methods: a generic LDA label is not
 sufficient to distinguish PW92 from PZ81. Hybrid reference sets include
 PBE and their specific hybrid-functional papers; HSE06 also includes
-the screening-parameter study. The registry is not yet wired to solver
-execution, and these entries do not certify any new calculation capability.
+the screening-parameter study. These entries do not certify any new
+calculation capability.
+
+Automatic DFT citations
+-----------------------
+
+At the end of a ``dftsolve`` invocation, Nanoworks writes
+``Citations.bib`` in the calculation result directory if at least one
+calculation stage completed. A partially failed workflow includes only
+completed stages, not unexecuted stages. The electronic and optical GPAW
+processes contribute to one bibliography and one citation message.
+The bibliography is replaced for each invocation with completed stages;
+previous bibliographies are not merged. Preflight, dry-run and plotting
+do not generate citations.
+
+The initial implementation includes the actual DFT engine, ASE,
+recognized XC methods and managed pseudopotential families for newly
+completed ground calculations, D3 in such calculations, and the phonon
+method. For reused ground states and other postprocessing stages,
+it deliberately does not infer the original XC or pseudopotentials from
+the current input. Additional tool-specific, dataset and method references
+may be needed. Review the bibliography before publication. If no
+calculation stage completes, an existing bibliography is left unchanged.
+A citation output error is reported without changing the calculation
+status.
 

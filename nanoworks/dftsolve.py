@@ -28,6 +28,7 @@ import math
 import shlex
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 def log_energy_consumption(meter, struct_name, engine):
@@ -121,6 +122,7 @@ def extract_parallel_request():
 
 
 GPAW_STAGE_GROUP_ENV = 'NANOWORKS_GPAW_STAGE_GROUP'
+GPAW_CITATION_PARTS_ENV = 'NANOWORKS_GPAW_CITATION_PARTS'
 GPAW_EXPECTED_MPI_SIZE_ENV = 'NANOWORKS_GPAW_EXPECTED_MPI_SIZE'
 STARTUP_BANNER_ENV = 'NANOWORKS_STARTUP_BANNER_SHOWN'
 
@@ -252,6 +254,10 @@ from nanoworks.engine import (
     load_engine_module,
 )
 from nanoworks.tableio import table_header
+from nanoworks.citations import write_citations
+from nanoworks.dft_citations import (
+    completed_dft_components, read_citation_parts, write_citation_part,
+)
 from nanoworks.band_results import write_band_path_table, write_band_energy_tables
 from nanoworks.optical import (
     validate_optical_settings, validate_optical_table, run_optical_exports,
@@ -7070,9 +7076,22 @@ def should_split_gpaw_optical(config):
     ))
 
 
+def publish_dft_citations(directory, components):
+    """Publish references once, without turning a citation I/O error into a DFT failure."""
+    if not components:
+        return
+    try:
+        path = write_citations(directory, components)
+    except (OSError, ValueError) as exc:
+        print(f'WARNING: Could not write calculation citations: {exc}', file=sys.stderr)
+    else:
+        print(f'Please cite the scientific components used: {path}')
+
+
 def run_gpaw_stage_processes(
     parallel,
     filtered_args,
+    citation_directory=None,
 ):
     """Run GPAW electronic and optical stages in fresh processes."""
     try:
@@ -7086,38 +7105,60 @@ def run_gpaw_stage_processes(
         )
         return 1
 
-    for stage_group in ('electronic', 'optical'):
-        child_env = os.environ.copy()
-        child_env[STARTUP_BANNER_ENV] = '1'
-        child_env[GPAW_STAGE_GROUP_ENV] = stage_group
-        child_env[GPAW_EXPECTED_MPI_SIZE_ENV] = str(1 if parallel is None else parallel)
-        child_env['OMP_NUM_THREADS'] = '1'
-        child_env['OPENBLAS_NUM_THREADS'] = '1'
-        child_env['MKL_NUM_THREADS'] = '1'
-        child_env['VECLIB_MAXIMUM_THREADS'] = '1'
-        child_env['NUMEXPR_NUM_THREADS'] = '1'
-        child_env['OMP_DYNAMIC'] = 'FALSE'
+    try:
+        parts_dir = TemporaryDirectory(prefix='.nanoworks-citations-', dir=citation_directory)
+    except OSError as exc:
+        print(f'WARNING: Could not prepare calculation citations: {exc}', file=sys.stderr)
+        parts_dir = None
 
-        parprint(
-            "Starting GPAW "
-            + stage_group
-            + " stage process..."
-        )
-        completed = subprocess.run(
-            command,
-            env=child_env,
-            check=False,
-        )
+    try:
+        for stage_group in ('electronic', 'optical'):
+            child_env = os.environ.copy()
+            child_env[STARTUP_BANNER_ENV] = '1'
+            child_env[GPAW_STAGE_GROUP_ENV] = stage_group
+            child_env[GPAW_EXPECTED_MPI_SIZE_ENV] = str(1 if parallel is None else parallel)
+            child_env.pop(GPAW_CITATION_PARTS_ENV, None)
+            if parts_dir is not None:
+                child_env[GPAW_CITATION_PARTS_ENV] = parts_dir.name
+            child_env['OMP_NUM_THREADS'] = '1'
+            child_env['OPENBLAS_NUM_THREADS'] = '1'
+            child_env['MKL_NUM_THREADS'] = '1'
+            child_env['VECLIB_MAXIMUM_THREADS'] = '1'
+            child_env['NUMEXPR_NUM_THREADS'] = '1'
+            child_env['OMP_DYNAMIC'] = 'FALSE'
 
-        if completed.returncode != 0:
             parprint(
-                "ERROR: GPAW "
+                "Starting GPAW "
                 + stage_group
-                + " stage process failed with exit code "
-                + str(completed.returncode)
-                + "."
+                + " stage process..."
             )
-            return completed.returncode
+            completed = subprocess.run(
+                command,
+                env=child_env,
+                check=False,
+            )
+
+            if completed.returncode != 0:
+                parprint(
+                    "ERROR: GPAW "
+                    + stage_group
+                    + " stage process failed with exit code "
+                    + str(completed.returncode)
+                    + "."
+                )
+                return completed.returncode
+    finally:
+        if parts_dir is not None:
+            try:
+                if citation_directory is not None:
+                    publish_dft_citations(citation_directory, read_citation_parts(parts_dir.name))
+            except OSError as exc:
+                print(f'WARNING: Could not read calculation citations: {exc}', file=sys.stderr)
+            finally:
+                try:
+                    parts_dir.cleanup()
+                except OSError as exc:
+                    print(f'WARNING: Could not clean up calculation citations: {exc}', file=sys.stderr)
 
     return 0
 
@@ -7126,6 +7167,7 @@ def run_calculation_stages(
     solver,
     config,
     stages=None,
+    on_completed=None,
 ):
     """Run all requested DFT stages in dependency-safe order."""
     if stages is None:
@@ -7146,6 +7188,8 @@ def run_calculation_stages(
             release_stage_resources(
                 solver
             )
+        if on_completed is not None:
+            on_completed(stage)
 
 
 def required_dft_executables(config):
@@ -9647,6 +9691,7 @@ def main():
         return run_gpaw_stage_processes(
             REQUESTED_PARALLEL,
             FILTERED_ARGS,
+            citation_directory=Path(struct).parent,
         )
 
     # Parallel execution is backend-specific.
@@ -9697,11 +9742,25 @@ def main():
     elif gpaw_stage_group == 'optical':
         selected_stages = ('optical',)
 
-    run_calculation_stages(
-        dftsolver,
-        config,
-        stages=selected_stages,
-    )
+    citation_components = set()
+    try:
+        run_calculation_stages(
+            dftsolver,
+            config,
+            stages=selected_stages,
+            on_completed=lambda stage: citation_components.update(
+                completed_dft_components(config, stage)),
+        )
+    finally:
+        if world.rank == 0:
+            parts = os.environ.get(GPAW_CITATION_PARTS_ENV)
+            if parts and gpaw_stage_group in ('electronic', 'optical'):
+                try:
+                    write_citation_part(parts, gpaw_stage_group, citation_components)
+                except (OSError, ValueError) as exc:
+                    print(f'WARNING: Could not record calculation citations: {exc}', file=sys.stderr)
+            elif gpaw_stage_group is None:
+                publish_dft_citations(Path(struct).parent, citation_components)
 
     # Ending of timings
     with paropen(
