@@ -1752,11 +1752,7 @@ class dftsolve:
         return True
 
     def structurecalc(self):
-        """
-        This method calculates and writes the spacegroup and special points of the given structure.
-        It reads the bulk configuration from the CIF file and prints the number of atoms, spacegroup,
-        and special points usable for the spacegroup to a text file.
-        """
+        """Write the structure's atom count, space group and special k-points."""
 
         # -------------------------------------------------------------
         # STRUCTURE
@@ -2115,12 +2111,7 @@ class dftsolve:
         )
 
     def _groundcalc_gpaw(self):
-        """
-        This method performs ground state calculations for the given structure using various settings
-        and parameters specified in the configuration file. It handles different XC functionals,
-        spin calculations, and geometry optimizations. The results are saved in appropriate files,
-        including the final configuration as a CIF file and the ground state results in a GPW file.
-        """
+        """Run or reuse the GPAW ground state, including optional geometry optimization."""
 
         # -------------------------------------------------------------
         # GROUND STATE - GPAW
@@ -3056,11 +3047,7 @@ class dftsolve:
         )
         
     def _doscalc_gpaw(self):
-        """
-        This method performs density of states (DOS) calculations for the given structure using
-        the ground state results. It computes the DOS for various energy levels and saves the
-        results in appropriate files for further electronic analysis and visualization.
-        """
+        """Prepare GPAW eigenvalues and export DOS and orbital projections."""
 
         # -------------------------------------------------------------
         # DOS CALCULATION
@@ -5245,12 +5232,7 @@ class dftsolve:
             )
 
     def _bandcalc_gpaw(self):
-        """
-        This method performs band structure calculations for the given structure using the
-        ground state results. It computes the electronic band structure along specified
-        k-point paths and saves the results in appropriate files for further analysis
-        and visualization.
-        """
+        """Calculate and export GPAW band energies along the specified k-point path."""
 
         # -------------------------------------------------------------
         # BAND STRUCTURE CALCULATION
@@ -5508,11 +5490,7 @@ class dftsolve:
         )
 
     def _densitycalc_gpaw(self):
-        """
-        This method performs density calculations for the given structure using the
-        ground state results. It computes the electron density distribution and saves
-        the results in appropriate files for further analysis and visualization.
-        """
+        """Export pseudo and all-electron densities from a saved GPAW ground state."""
 
         # -------------------------------------------------------------
         # ALL-ELECTRON DENSITY
@@ -6159,11 +6137,7 @@ class dftsolve:
             raise
 
     def _run_phononcalc_gpaw(self):
-        """
-        This method performs a phonon calculation for the given structure using the ground state results. 
-        It generates atomic displacements, computes force constants, and calculates phonon dispersion and phonon DOS.
-        Export bands, DOS, mesh diagnostics, thermal properties and a result summary.
-        """
+        """Compute or reuse force constants and export phonon bands, DOS and thermal results."""
         
         from phonopy import Phonopy
         import phonopy
@@ -6546,12 +6520,7 @@ class dftsolve:
         }
 
     def _opticalcalc_gpaw(self):
-        """
-        This method performs optical property calculations for the given structure using the
-        ground state results. It computes the dielectric function, absorption spectrum, and
-        other related optical properties. The results are saved in appropriate files for
-        further analysis and visualization.
-        """
+        """Prepare GPAW wavefunctions and export RPA or BSE optical spectra."""
 
         # -------------------------------------------------------------
         # OPTICAL CALCULATION
@@ -9453,7 +9422,6 @@ def main():
                 sys.exit(1)
 
     except getopt.error as err:
-        # Report the error before exiting.
         parprint (str(err))
 
     if not args.check and not args.dry_run and os.environ.get(STARTUP_BANNER_ENV) != '1':
