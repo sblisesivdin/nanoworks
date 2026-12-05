@@ -90,6 +90,13 @@ _REFERENCES = {
         'S. Grimme and J. Antony and S. Ehrlich and H. Krieg',
         'A consistent and accurate ab initio parametrization of density functional dispersion correction ({DFT-D}) for the 94 elements H-Pu',
         'The Journal of Chemical Physics', '132', '154104', '2010', '10.1063/1.3382344'),
+    'dudarev1998': (
+        'S. L. Dudarev and G. A. Botton and S. Y. Savrasov and C. J. Humphreys and A. P. Sutton',
+        'Electron-energy-loss spectra and the structural stability of nickel oxide: An {LSDA+U} study',
+        'Physical Review B', '57', '1505--1509', '1998', '10.1103/PhysRevB.57.1505'),
+    'dalcorso2016': (
+        'A. Dal Corso', 'Elastic constants of Beryllium: a first-principles investigation',
+        'Journal of Physics: Condensed Matter', '28', '075401', '2016', '10.1088/0953-8984/28/7/075401'),
 }
 
 _COMPONENTS = {
@@ -110,6 +117,8 @@ _COMPONENTS = {
     'xc-pbe0': ('pbe1996', 'pbe01999'),
     'method-dfpt': ('dfpt2001',),
     'method-d3': ('d32010',),
+    'method-dft-u': ('dudarev1998',),
+    'thermo_pw': ('dalcorso2016',),
 }
 
 
@@ -163,6 +172,8 @@ def append_citations(directory, workflow, calculations, components):
         title = title.replace('{', '').replace('}', '')
         lines.append(f'- {author}. {title}. *{journal}* **{volume}**, '
                      f'{pages} ({year}). https://doi.org/{doi}')
+    if 'dalcorso2016' in keys:
+        lines.append('- thermo_pw project: https://dalcorso.github.io/thermo_pw/')
     path = Path(directory) / 'Citations.md'
     with path.open('a', encoding='utf-8') as stream:
         stream.write('\n\n' + '\n'.join(lines) + '\n')

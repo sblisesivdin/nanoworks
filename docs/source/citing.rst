@@ -121,6 +121,15 @@ Cite the specific OpenKIM model used as well as the OpenKIM infrastructure.
 Elastic
 -------
 
+For QE elastic calculations, cite the `thermo_pw project
+<https://dalcorso.github.io/thermo_pw/>`_ and its zero-temperature elastic
+constant method:
+
+* A. Dal Corso, “Elastic constants of Beryllium: a first-principles
+  investigation,” *Journal of Physics: Condensed Matter* **28**, 075401
+  (2016). https://doi.org/10.1088/0953-8984/28/7/075401
+
+
 * P. T. Jochym, K. Parlinski, and M. Sternik, “TiC lattice dynamics from
   ab initio calculations,” *The European Physical Journal B* **10**, 9–13
   (1999).
@@ -170,6 +179,11 @@ PBE and their specific hybrid-functional papers; HSE06 also includes
 the screening-parameter study. These entries do not certify any new
 calculation capability.
 
+For the supported effective Hubbard U correction, cite S. L. Dudarev
+*et al.*, *Physical Review B* **57**, 1505–1509 (1998).
+https://doi.org/10.1103/PhysRevB.57.1505 . Cite the source or method used
+to obtain the U values separately.
+
 Automatic DFT citations
 -----------------------
 
@@ -187,12 +201,16 @@ runs. Within a section, each reference appears once. Existing BibTeX
 files are left untouched. Preflight, dry-run and plotting do not generate
 citations.
 
-The initial implementation includes the actual DFT engine, ASE,
-recognized XC methods and managed pseudopotential families for newly
-completed ground calculations, D3 in such calculations, and the phonon
-method. For reused ground states and other postprocessing stages,
-it deliberately does not infer the original XC or pseudopotentials from
-the current input. Additional tool-specific, dataset and method references
+Automatic references include the DFT engine, ASE, recognized XC methods,
+managed pseudopotential families, D3 and effective Hubbard U for completed
+ground and elastic calculations where applicable. QE elastic calculations
+also cite thermo_pw, including its project URL. The elastic deformation
+calculations use their own electronic settings; this does not establish
+the methods of a reused reference ground state. QE Hubbard-U finite-
+displacement phonons cite Dudarev and Phonopy. Completed convergence SCFs
+include recognized XC, managed pseudopotential families and Hubbard U when
+applicable. For saved-state postprocessing, the original XC, pseudopotentials
+and Hubbard U are not inferred from the current input. Additional tool-specific, dataset and method references
 may be needed. Review the bibliography before publication. If no
 calculation stage or convergence point completes, the citation history is
 left unchanged.

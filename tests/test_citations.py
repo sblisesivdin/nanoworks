@@ -80,6 +80,8 @@ def test_write_utf8(tmp_path):
     ('xc-pbe0', ('pbe1996', 'pbe01999')),
     ('method-dfpt', ('dfpt2001',)),
     ('method-d3', ('d32010',)),
+    ('method-dft-u', ('dudarev1998',)),
+    ('thermo_pw', ('dalcorso2016',)),
 ])
 def test_method_selection(component, keys):
     assert citation_keys([component]) == keys
@@ -113,3 +115,15 @@ def test_registry_and_preferred_citation_agree():
         assert f'{field} = {{{value}}}' in bibtex
     assert [author['family-names'] for author in preferred['authors']] == [
         'Sarikavak-Lisesivdin', 'Lisesivdin']
+
+def test_thermo_pw_and_hubbard_history(tmp_path):
+    from nanoworks.citations import append_citations
+
+    path = append_citations(tmp_path, 'dftsolve (QE)', ['elastic'],
+                            ['thermo_pw', 'method-dft-u', 'method-dft-u'])
+    history = path.read_text(encoding='utf-8')
+    assert history.count('10.1103/PhysRevB.57.1505') == 1
+    assert history.count('10.1088/0953-8984/28/7/075401') == 1
+    assert history.count('https://dalcorso.github.io/thermo_pw/') == 1
+    other = append_citations(tmp_path, 'dftsolve (QE)', ['ground'], ['qe'])
+    assert other.read_text(encoding='utf-8').count('https://dalcorso.github.io/thermo_pw/') == 1

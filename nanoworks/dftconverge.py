@@ -814,7 +814,9 @@ def convergence_citation_components(config, engine):
             and config.get('Pseudopotentials') is None):
         family = config.get('Pseudo_family')
         family = DEFAULT_PSEUDO_FAMILY if family is None else str(family).strip().lower()
-    return completed_static_components(engine, xc, family)
+    return completed_static_components(
+        engine, xc, family, hubbard=bool(config.get('Hubbard_U')),
+    )
 
 
 def execute_with_citations(config, plan, rank):

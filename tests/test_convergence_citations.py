@@ -21,6 +21,10 @@ from nanoworks import dftconverge
     ('GPAW', {}, {'nanoworks', 'ase', 'gpaw'}),
     ('GPAW', {'XC_calc': 'PBEsol'}, {'nanoworks', 'ase', 'gpaw', 'xc-pbesol'}),
     ('QE', {'vdW_calc': 'D3'}, {'nanoworks', 'ase', 'qe', 'pseudodojo', 'xc-pbe'}),
+    ('QE', {'Hubbard_U': {'Ni-3d': 4.0}},
+     {'nanoworks', 'ase', 'qe', 'pseudodojo', 'xc-pbe', 'method-dft-u'}),
+    ('GPAW', {'Hubbard_U': {'Ni-3d': 4.0}},
+     {'nanoworks', 'ase', 'gpaw', 'method-dft-u'}),
 ])
 def test_convergence_components(engine, config, expected):
     assert set(dftconverge.convergence_citation_components(config, engine)) == expected

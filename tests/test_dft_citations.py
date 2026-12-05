@@ -59,8 +59,10 @@ def test_unmapped_gpaw_xc_not_guessed(xc):
 @pytest.mark.parametrize('engine,hubbard,method', [('QE', {}, 'method-dfpt'),
     ('QE', {'O-2p': 4.0}, 'phonopy'), ('GPAW', {}, 'phonopy')])
 def test_phonon_path(engine, hubbard, method):
-    assert set(completed_dft_components(config(Engine=engine, Hubbard_U=hubbard), 'phonon')) == {
-        'nanoworks', 'ase', engine.lower(), method}
+    expected = {'nanoworks', 'ase', engine.lower(), method}
+    if engine == 'QE' and hubbard:
+        expected.add('method-dft-u')
+    assert set(completed_dft_components(config(Engine=engine, Hubbard_U=hubbard), 'phonon')) == expected
 
 
 def test_d3_only_new_ground():
@@ -82,3 +84,29 @@ def test_split_parts_merge_without_stale_data(tmp_path):
 def test_invalid_stage_group(tmp_path):
     with pytest.raises(ValueError, match='Unknown GPAW citation stage group'):
         write_citation_part(tmp_path, '../other', ['gpaw'])
+
+@pytest.mark.parametrize('engine', ['QE', 'GPAW'])
+def test_dft_u_ground_not_reused_state(engine):
+    cfg = config(Engine=engine, Hubbard_U={'Ni-3d': 4.0})
+    assert 'method-dft-u' in completed_dft_components(cfg, 'ground')
+    cfg.Ground_calc = False
+    assert completed_dft_components(cfg, 'ground') == ()
+    for stage in ('dos', 'band', 'density', 'optical'):
+        assert 'method-dft-u' not in completed_dft_components(cfg, stage)
+
+
+def test_qe_elastic_independent_of_ground():
+    cfg = config(Ground_calc=False, Hubbard_U={'Ni-3d': 4.0}, vdW_calc='D3')
+    assert set(completed_dft_components(cfg, 'elastic')) == {
+        'nanoworks', 'ase', 'qe', 'pseudodojo', 'xc-pbe',
+        'thermo_pw', 'method-dft-u', 'method-d3',
+    }
+    cfg.Pseudo_dir = '/external'
+    assert 'pseudodojo' not in completed_dft_components(cfg, 'elastic')
+
+
+def test_gpaw_elastic_no_thermo_pw():
+    cfg = config(Engine='GPAW', Ground_calc=False, Hubbard_U={'Ni-3d': 4.0})
+    assert set(completed_dft_components(cfg, 'elastic')) == {
+        'nanoworks', 'ase', 'gpaw', 'xc-pbe', 'method-dft-u',
+    }

@@ -17,7 +17,7 @@ _GROUND_XC = {
 }
 
 
-def completed_static_components(engine, xc, managed_pseudo_family=None, d3=False):
+def completed_static_components(engine, xc, managed_pseudo_family=None, d3=False, hubbard=False):
     """References for a newly completed static electronic calculation."""
     if engine not in ('QE', 'GPAW'):
         raise ValueError(f'Unknown DFT engine: {engine}')
@@ -33,6 +33,8 @@ def completed_static_components(engine, xc, managed_pseudo_family=None, d3=False
         components.add(managed_pseudo_family)
     if d3:
         components.add('method-d3')
+    if hubbard:
+        components.add('method-dft-u')
     return tuple(sorted(components))
 
 
@@ -49,18 +51,24 @@ def completed_dft_components(config, stage):
         raise ValueError(f'Unknown DFT engine: {engine}')
     if stage not in ('ground', 'elastic', 'dos', 'band', 'density', 'phonon', 'optical'):
         raise ValueError(f'Unknown DFT stage: {stage}')
-    if stage == 'ground':
+    if stage in ('ground', 'elastic'):
         family = None
         if engine == 'QE' and config.Pseudo_dir is None and config.Pseudopotentials is None:
             family = config.Pseudo_family
-        return completed_static_components(
+        components = set(completed_static_components(
             engine, config.XC_calc, family,
             d3=str(getattr(config, 'vdW_calc', '')).strip().upper() == 'D3',
-        )
+            hubbard=bool(config.Hubbard_U),
+        ))
+        if stage == 'elastic' and engine == 'QE':
+            components.add('thermo_pw')
+        return tuple(sorted(components))
     components = {'nanoworks', 'ase', engine.lower()}
     if stage == 'phonon':
         components.add('phonopy' if engine == 'GPAW' or config.Hubbard_U
                        else 'method-dfpt')
+        if engine == 'QE' and config.Hubbard_U:
+            components.add('method-dft-u')
     return tuple(sorted(components))
 
 
