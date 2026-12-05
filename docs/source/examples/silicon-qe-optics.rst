@@ -20,9 +20,12 @@ Silicon: optical response with epsilon.x (QE)
 Run
 ---
 
-Requires QE and the managed pseudopotentials.
+Requires QE with epsilon.x and managed norm-conserving PBE pseudopotentials.
+The optional JTH PAW family does not support this workflow.
 
-Run the ground input first, then reuse its saved state for optics. ``-E QE`` selects QE for the shared inputs.
+Use a separate copy of this example if running other silicon optical
+tutorials, since these inputs all use ``Si-results/``. Run the ground
+input first, then reuse its saved state for optics. ``-E QE`` selects QE for the shared inputs.
 
 .. code-block:: bash
 

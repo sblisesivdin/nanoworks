@@ -24,7 +24,9 @@ Run
 
 Requires GPAW and its PAW datasets.
 
-Run the ground input first, then reuse its saved state for optics.
+Use a separate copy of this example if running other silicon optical
+tutorials, since these inputs all use ``Si-results/``. Run the ground
+input first, then reuse its saved state for optics.
 
 .. code-block:: bash
 

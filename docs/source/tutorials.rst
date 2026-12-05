@@ -13,8 +13,23 @@ Install the bundled examples once:
 
    nanoworks --install-examples
 
-An existing examples directory is preserved. Use the inputs bundled with your
-installed version; keep the selected engine and potentials installed.
+An existing examples directory is preserved. After upgrading Nanoworks,
+if you need the new examples, rename the old directory to a backup name
+of your choice before running the installation command again. Keep any
+previous calculation results you need.
+
+Use the inputs bundled with your installed version; keep the selected
+engine and potentials installed. Adjust the process count in the commands
+to your machine. For DFT inputs, append ``--check`` to the command to
+check the calculation setup before running.
+
+Work in separate copies of an example directory when comparing backends
+or independent calculations that use the same result directory. Keep
+the ground-state files with the corresponding input for later stages.
+Check the current calculation logs before interpreting existing output files.
+
+The figures and numerical values on these pages illustrate recorded
+calculations; they are not a new validation of every software release.
 
 .. toctree::
    :maxdepth: 1

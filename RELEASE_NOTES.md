@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Clarify tutorial version matching, result-directory reuse, QE SOC/optical prerequisites and the historical GPAW SOC DOS limitation without changing scientific example settings.
+
 - Generate the local HTML manual from the shared Sphinx sources during wheel builds, report its location in nanoworks --version, and use the Read the Docs version-specific canonical URL online.
 
 - Align project descriptions and package discovery metadata with the command-line scientific workflow; add a task-oriented capabilities guide linked to existing tutorials.

@@ -20,7 +20,8 @@ WSe2: spin-orbit coupling (GPAW)
 Run
 ---
 
-Requires GPAW and its PAW datasets.
+Requires GPAW and its PAW datasets. Use a separate copy of the example
+if you also run the QE comparison, which shares the scalar result directory.
 
 .. code-block:: bash
 
@@ -40,8 +41,10 @@ Results
 Compare bands in ``WSe2-wo-SOC/`` and ``WSe2-with-SOC/`` at the same K point.
 The recorded SOC valence splitting is about 0.5012 eV. Measure splitting
 within one spectrum; separate Fermi zeros do not align the two spectra absolutely.
-Use the bands for this comparison: the legacy GPAW SOC DOS does not contain
-a separately evaluated spinor DOS.
+GPAW evaluates SOC by postprocessing scalar-relativistic eigenstates,
+not by making the charge density self-consistent with SOC. Use the bands
+for the splitting comparison. The archived SOC DOS amplitudes have a known
+historical weight-normalization limitation; see the detailed audit below.
 
 .. figure:: ../_static/examples/wse2-gpaw-soc-bands.png
    :alt: WSe2: spin-orbit coupling (GPAW) recorded result.
