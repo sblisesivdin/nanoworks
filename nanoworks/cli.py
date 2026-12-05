@@ -8,7 +8,6 @@ from importlib import metadata
 from pathlib import Path
 import os
 import shutil
-import importlib.resources as pkg_resources
 import nanoworks
 from nanoworks.pseudos import install_qe_pseudopotentials
 
@@ -122,16 +121,16 @@ def print_version_information():
     docs_path = find_documentation()
     if docs_path is not None:
         print(f"Documentation: {docs_path}")
-        skill_path = docs_path.parent / "nanoworks" / "SKILL.md"
-        if skill_path.is_file():
-            print(f"Agent skill: {skill_path}")
     else:
         print("Local HTML documentation not found. See https://nanoworks.readthedocs.io/")
+    skill_path = find_agent_skill(docs_path)
+    if skill_path is not None:
+        print(f"Agent skill: {skill_path}")
 
     print("--------------------------------------------------------------------")
     print("If you do not have examples, run nanoworks --install-examples")
     print("and then continue with each example. Every example has its own README.md")
-    print("You can install pseudopotantions for QE with --install-qe-pseudos")
+    print("You can install pseudopotentials for QE with --install-qe-pseudos")
 
 def deploy_examples():
     home_dir = os.path.expanduser("~")
@@ -145,8 +144,9 @@ def deploy_examples():
     print(f"Copying Nanoworks examples to '{target_dir}'...")
     
     try:
-        source_dir = pkg_resources.files(nanoworks).joinpath("examples")
-        
+        source_dir = find_package_folder("examples")
+        if source_dir is None:
+            raise FileNotFoundError("Could not locate the installed examples folder.")
         shutil.copytree(source_dir, target_dir)
         print("Success! You can find the examples in the ~/.nanoworks/examples directory.")
     except Exception as e:
@@ -194,10 +194,25 @@ def find_documentation():
     return None
 
 
+def find_agent_skill(docs_path=None):
+    """Locate the bundled skill or its source in a development checkout."""
+    if docs_path is not None:
+        candidate = docs_path.parent / 'nanoworks' / 'SKILL.md'
+        if candidate.is_file():
+            return candidate
+    root = Path(nanoworks.__file__).resolve().parent.parent
+    # Only fall back to a source checkout, not an unrelated site-packages file.
+    if (root / 'pyproject.toml').is_file():
+        candidate = root / 'skills' / 'nanoworks' / 'SKILL.md'
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(prog='nanoworks', description='Nanoworks CLI tool')
     parser.add_argument('-v', '--version', action='store_true', help='Show version and detailed library information')
-    parser.add_argument('--install-examples', action='store_true', help='Copy example files to ~/.nanoworks/Examples')
+    parser.add_argument('--install-examples', action='store_true', help='Copy example files to ~/.nanoworks/examples')
     parser.add_argument(
     '--install-qe-pseudos',
     action='store_true',

@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Use the same example-directory lookup for discovery and installation; report the source Agent Skill in editable checkouts without requiring an HTML build.
+
 - Mark an ML static result as failed when loading its calculator fails, preventing stale successful energies and forces from being mistaken for current results.
 
 - Document source navigation and existing development decisions for contributors, add repository agent instructions, and replace generic issue templates with scientific CLI reporting guidance.

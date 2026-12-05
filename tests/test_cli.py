@@ -89,6 +89,54 @@ class TestNanoworksCLI(unittest.TestCase):
                 checkout_manual.unlink()
                 self.assertIsNone(cli.find_documentation())
 
+    def test_deploy_examples_uses_discovered_folder_and_preserves_results(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source = root / 'shared-examples'
+            source.mkdir()
+            (source / 'input.py').write_text('original')
+            target = root / 'home' / '.nanoworks' / 'examples'
+            with patch('nanoworks.cli.os.path.expanduser', return_value=str(root / 'home')):
+                with patch.object(cli, 'find_package_folder', return_value=source) as locate:
+                    self.assertTrue(cli.deploy_examples())
+                    locate.assert_called_once_with('examples')
+                    self.assertEqual((target / 'input.py').read_text(), 'original')
+                    (target / 'input.py').write_text('modified')
+                    self.assertTrue(cli.deploy_examples())
+                    self.assertEqual((target / 'input.py').read_text(), 'modified')
+                    locate.assert_called_once_with('examples')
+
+    def test_deploy_examples_missing_source_fails(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with patch('nanoworks.cli.os.path.expanduser', return_value=temp_dir):
+                with patch.object(cli, 'find_package_folder', return_value=None):
+                    with patch('sys.stderr', io.StringIO()) as errors:
+                        self.assertFalse(cli.deploy_examples())
+                    self.assertIn('Could not locate', errors.getvalue())
+                    self.assertFalse((Path(temp_dir) / '.nanoworks' / 'examples').exists())
+
+    def test_skill_is_discoverable_without_rendered_manual(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            package_dir = root / 'nanoworks'
+            package_dir.mkdir()
+            skill = root / 'skills' / 'nanoworks' / 'SKILL.md'
+            skill.parent.mkdir(parents=True)
+            skill.write_text('source skill')
+            with patch.object(cli.nanoworks, '__file__', str(package_dir / '__init__.py')):
+                self.assertIsNone(cli.find_agent_skill())
+                (root / 'pyproject.toml').touch()
+                self.assertEqual(cli.find_agent_skill(), skill)
+                with patch('sys.stdout', io.StringIO()) as output:
+                    cli.print_version_information()
+                self.assertIn(f'Agent skill: {skill}', output.getvalue())
+                manual = package_dir / 'docs' / 'index.html'
+                bundled = manual.parent / 'nanoworks' / 'SKILL.md'
+                bundled.parent.mkdir(parents=True)
+                manual.touch()
+                bundled.write_text('bundled skill')
+                self.assertEqual(cli.find_agent_skill(manual), bundled)
+
     @patch('nanoworks.cli.find_package_folder', return_value=None)
     @patch('nanoworks.cli.metadata.version')
     def test_version_reports_missing_optional_dependencies(

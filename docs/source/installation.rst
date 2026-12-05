@@ -48,7 +48,9 @@ checkout can build its local manual explicitly:
    python -m pip install -r docs/requirements.txt
    NANOWORKS_OFFLINE_DOCS=1 python -m sphinx -b html -d docs/_build/doctrees docs/source docs/_build/html
 
-The second command does not start a calculation engine.
+The second command does not start a calculation engine. In a source
+checkout, ``nanoworks --version`` can locate the original Agent Skill
+without rendering the HTML manual first.
 
 Quick Installation of Nanoworks to Linux Systems 
 ------------------------------------------------
