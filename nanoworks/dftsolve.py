@@ -254,7 +254,7 @@ from nanoworks.engine import (
     load_engine_module,
 )
 from nanoworks.tableio import table_header
-from nanoworks.citations import write_citations
+from nanoworks.citations import append_citations
 from nanoworks.dft_citations import (
     completed_dft_components, read_citation_parts, write_citation_part,
 )
@@ -6995,12 +6995,12 @@ def should_split_gpaw_optical(config):
     ))
 
 
-def publish_dft_citations(directory, components):
+def publish_dft_citations(directory, components, stages, engine):
     """Publish references once, without turning a citation I/O error into a DFT failure."""
     if not components:
         return
     try:
-        path = write_citations(directory, components)
+        path = append_citations(directory, f'dftsolve ({engine})', stages, components)
     except (OSError, ValueError) as exc:
         print(f'WARNING: Could not write calculation citations: {exc}', file=sys.stderr)
     else:
@@ -7070,7 +7070,8 @@ def run_gpaw_stage_processes(
         if parts_dir is not None:
             try:
                 if citation_directory is not None:
-                    publish_dft_citations(citation_directory, read_citation_parts(parts_dir.name))
+                    components, stages = read_citation_parts(parts_dir.name)
+                    publish_dft_citations(citation_directory, components, stages, 'GPAW')
             except OSError as exc:
                 print(f'WARNING: Could not read calculation citations: {exc}', file=sys.stderr)
             finally:
@@ -9655,24 +9656,33 @@ def main():
         selected_stages = ('optical',)
 
     citation_components = set()
+    completed_stages = []
+
+    def record_completed_stage(stage):
+        components = completed_dft_components(config, stage)
+        if components:
+            citation_components.update(components)
+            if stage == 'ground' and config.Geo_optim:
+                stage = 'ground (geometry optimization)'
+            completed_stages.append(stage)
+
     try:
         run_calculation_stages(
             dftsolver,
             config,
             stages=selected_stages,
-            on_completed=lambda stage: citation_components.update(
-                completed_dft_components(config, stage)),
+            on_completed=record_completed_stage,
         )
     finally:
         if world.rank == 0:
             parts = os.environ.get(GPAW_CITATION_PARTS_ENV)
             if parts and gpaw_stage_group in ('electronic', 'optical'):
                 try:
-                    write_citation_part(parts, gpaw_stage_group, citation_components)
+                    write_citation_part(parts, gpaw_stage_group, citation_components, completed_stages)
                 except (OSError, ValueError) as exc:
                     print(f'WARNING: Could not record calculation citations: {exc}', file=sys.stderr)
             elif gpaw_stage_group is None:
-                publish_dft_citations(Path(struct).parent, citation_components)
+                publish_dft_citations(Path(struct).parent, citation_components, completed_stages, config.Engine)
 
     # Close the timing log.
     with paropen(

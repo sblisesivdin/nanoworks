@@ -2,7 +2,7 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
-- Write an invocation-specific Citations.bib after completed dftsolve stages, including conservative ground-state and phonon attribution and GPAW split-process aggregation.
+- Append dated, human-readable citation histories to Citations.md for dftsolve and dftconverge, preserving references from earlier runs.
 
 - Add repository citation metadata in CITATION.cff and extend the offline bibliography with explicit XC and method-specific references.
 

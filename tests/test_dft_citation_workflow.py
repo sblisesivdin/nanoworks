@@ -35,10 +35,10 @@ def test_split_aggregates_current_invocation(tmp_path, optical_code):
         parts = Path(env[dftsolve.GPAW_CITATION_PARTS_ENV])
         seen.append(parts)
         if group == 'electronic':
-            write_citation_part(parts, group, ['gpaw', 'phonopy'])
+            write_citation_part(parts, group, ['gpaw', 'phonopy'], ['ground', 'phonon'])
             return SimpleNamespace(returncode=0)
         if optical_code == 0:
-            write_citation_part(parts, group, ['gpaw', 'ase'])
+            write_citation_part(parts, group, ['gpaw', 'ase'], ['optical'])
         return SimpleNamespace(returncode=optical_code)
 
     with patch.object(dftsolve, 'build_gpaw_process_command', return_value=['fake']), \
@@ -46,20 +46,21 @@ def test_split_aggregates_current_invocation(tmp_path, optical_code):
          patch.object(dftsolve, 'publish_dft_citations') as publish:
         assert dftsolve.run_gpaw_stage_processes(4, ['-i', 'input.py'], tmp_path) == optical_code
     expected = ('ase', 'gpaw', 'phonopy') if optical_code == 0 else ('gpaw', 'phonopy')
-    publish.assert_called_once_with(tmp_path, expected)
+    stages = ('ground', 'phonon', 'optical') if optical_code == 0 else ('ground', 'phonon')
+    publish.assert_called_once_with(tmp_path, expected, stages, 'GPAW')
     assert len(seen) == 2 and seen[0] == seen[1] and not seen[0].exists()
     assert old.read_text(encoding='utf-8') == 'previous run'
 
 
 def test_no_citation_for_empty_components(tmp_path):
-    with patch.object(dftsolve, 'write_citations') as write:
-        dftsolve.publish_dft_citations(tmp_path, ())
+    with patch.object(dftsolve, 'append_citations') as write:
+        dftsolve.publish_dft_citations(tmp_path, (), (), 'QE')
     write.assert_not_called()
 
 
 def test_citation_io_failure_does_not_fail_calculation(tmp_path, capsys):
-    with patch.object(dftsolve, 'write_citations', side_effect=OSError('disk full')):
-        dftsolve.publish_dft_citations(tmp_path, ('qe',))
+    with patch.object(dftsolve, 'append_citations', side_effect=OSError('disk full')):
+        dftsolve.publish_dft_citations(tmp_path, ('qe',), ('ground',), 'QE')
     assert 'disk full' in capsys.readouterr().err
 
 

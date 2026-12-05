@@ -36,7 +36,11 @@ from nanoworks.convergence_backends import load_convergence_backend
 from nanoworks.engine import resolve_initial_magnetic_moments, validate_gpaw_mpi_world
 from nanoworks.occupations import resolve_engine_occupation
 from nanoworks.cutoffs import validate_cutoff_settings
-from nanoworks.pseudos import resolve_qe_pseudo_options, validate_qe_pseudo_workflow
+from nanoworks.pseudos import (
+    DEFAULT_PSEUDO_FAMILY, resolve_qe_pseudo_options, validate_qe_pseudo_workflow,
+)
+from nanoworks.citations import append_citations
+from nanoworks.dft_citations import completed_static_components
 from nanoworks.hybrids import (
     resolve_hybrid_settings,
     validate_exx_cutoff,
@@ -800,6 +804,47 @@ def print_convergence_progress(event):
         ),
         flush=True,
     )
+
+
+def convergence_citation_components(config, engine):
+    """Select references for completed convergence SCFs."""
+    xc = config.get('XC_calc', 'PBE' if engine == 'QE' else 'LDA')
+    family = None
+    if (engine == 'QE' and config.get('Pseudo_dir') is None
+            and config.get('Pseudopotentials') is None):
+        family = config.get('Pseudo_family')
+        family = DEFAULT_PSEUDO_FAMILY if family is None else str(family).strip().lower()
+    return completed_static_components(engine, xc, family)
+
+
+def execute_with_citations(config, plan, rank):
+    """Append one citation record for completed convergence points."""
+    completed = {}
+
+    def report(event):
+        if event['event'] == 'point':
+            task = event['task']
+            completed[task] = completed.get(task, 0) + 1
+        print_convergence_progress(event)
+
+    try:
+        return execute_convergence_plan(
+            config, plan, progress_callback=report if rank == 0 else None,
+        )
+    finally:
+        if rank == 0 and completed:
+            try:
+                path = append_citations(
+                    _resolve_workdir(config, plan),
+                    f'dftconverge ({plan.engine})',
+                    [f'{task} ({count} points)' for task, count in completed.items()],
+                    convergence_citation_components(config, plan.engine),
+                )
+            except (OSError, ValueError) as exc:
+                print(f'WARNING: Could not write calculation citations: {exc}', file=sys.stderr)
+            else:
+                print(f'Please cite the scientific components used: {path}')
+
 
 
 def execute_convergence_plan(
@@ -1862,15 +1907,7 @@ def main(argv=None):
                     restart_gpaw_with_mpi(plan.parallel_cores, args)
 
                 rank = _parallel_rank()
-                result = execute_convergence_plan(
-                    config,
-                    plan,
-                    progress_callback=(
-                        print_convergence_progress
-                        if rank == 0
-                        else None
-                    ),
-                )
+                result = execute_with_citations(config, plan, rank)
                 if rank == 0:
                     artifacts = write_convergence_results(
                         config,

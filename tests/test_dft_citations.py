@@ -71,11 +71,11 @@ def test_d3_only_new_ground():
 def test_split_parts_merge_without_stale_data(tmp_path):
     old = tmp_path / 'Citations.bib'
     old.write_text('old data', encoding='utf-8')
-    assert read_citation_parts(tmp_path) == ()
-    write_citation_part(tmp_path, 'electronic', ['gpaw', 'phonopy', 'gpaw'])
-    assert read_citation_parts(tmp_path) == ('gpaw', 'phonopy')
-    write_citation_part(tmp_path, 'optical', ['gpaw', 'ase'])
-    assert read_citation_parts(tmp_path) == ('ase', 'gpaw', 'phonopy')
+    assert read_citation_parts(tmp_path) == ((), ())
+    write_citation_part(tmp_path, 'electronic', ['gpaw', 'phonopy', 'gpaw'], ['ground', 'phonon'])
+    assert read_citation_parts(tmp_path) == (('gpaw', 'phonopy'), ('ground', 'phonon'))
+    write_citation_part(tmp_path, 'optical', ['gpaw', 'ase'], ['optical'])
+    assert read_citation_parts(tmp_path) == (('ase', 'gpaw', 'phonopy'), ('ground', 'phonon', 'optical'))
     assert old.read_text(encoding='utf-8') == 'old data'
 
 

@@ -17,12 +17,30 @@ _GROUND_XC = {
 }
 
 
+def completed_static_components(engine, xc, managed_pseudo_family=None, d3=False):
+    """References for a newly completed static electronic calculation."""
+    if engine not in ('QE', 'GPAW'):
+        raise ValueError(f'Unknown DFT engine: {engine}')
+    components = {'nanoworks', 'ase', engine.lower()}
+    if isinstance(xc, dict):
+        xc = xc.get('name', xc.get('xc', ''))
+    xc = str(xc).strip().upper().replace('-', '').replace('_', '')
+    if engine == 'QE' and xc in ('LDA', 'LDAPW', 'PW'):
+        components.add('xc-pw92')
+    elif xc in _GROUND_XC:
+        components.add(_GROUND_XC[xc])
+    if engine == 'QE' and managed_pseudo_family in ('pseudodojo', 'jth'):
+        components.add(managed_pseudo_family)
+    if d3:
+        components.add('method-d3')
+    return tuple(sorted(components))
+
+
 def completed_dft_components(config, stage):
     """Select references after a stage returns successfully, not before it runs.
 
     A skipped ground stage only checks saved state. Its original XC and
-    pseudopotentials cannot be inferred from the current input. Limit those
-    references to newly completed ground calculations for now.
+    pseudopotentials cannot be inferred from the current input.
     """
     if stage == 'ground' and not config.Ground_calc:
         return ()
@@ -31,44 +49,40 @@ def completed_dft_components(config, stage):
         raise ValueError(f'Unknown DFT engine: {engine}')
     if stage not in ('ground', 'elastic', 'dos', 'band', 'density', 'phonon', 'optical'):
         raise ValueError(f'Unknown DFT stage: {stage}')
-    components = {'nanoworks', 'ase', engine.lower()}
     if stage == 'ground':
-        xc = config.XC_calc
-        if isinstance(xc, dict):
-            xc = xc.get('name', xc.get('xc', ''))
-        xc = str(xc).strip().upper().replace('-', '').replace('_', '')
-        if engine == 'QE' and xc in ('LDA', 'LDAPW', 'PW'):
-            components.add('xc-pw92')
-        elif xc in _GROUND_XC:
-            components.add(_GROUND_XC[xc])
+        family = None
         if engine == 'QE' and config.Pseudo_dir is None and config.Pseudopotentials is None:
-            # The successful ground workflow used the managed directory and
-            # manifest resolver, not an explicit external UPF override.
-            if config.Pseudo_family in ('pseudodojo', 'jth'):
-                components.add(config.Pseudo_family)
-        if str(getattr(config, 'vdW_calc', '')).strip().upper() == 'D3':
-            components.add('method-d3')
-    elif stage == 'phonon':
-        # QE Hubbard-U uses the finite-displacement Phonopy route; otherwise
-        # the native QE phonon workflow runs ph.x, q2r.x and matdyn.x.
+            family = config.Pseudo_family
+        return completed_static_components(
+            engine, config.XC_calc, family,
+            d3=str(getattr(config, 'vdW_calc', '')).strip().upper() == 'D3',
+        )
+    components = {'nanoworks', 'ase', engine.lower()}
+    if stage == 'phonon':
         components.add('phonopy' if engine == 'GPAW' or config.Hubbard_U
                        else 'method-dfpt')
     return tuple(sorted(components))
 
 
-def write_citation_part(directory, stage_group, components):
+def write_citation_part(directory, stage_group, components, stages=()):
     """Save component keys for this invocation's private split-process exchange."""
     if stage_group not in ('electronic', 'optical'):
         raise ValueError(f'Unknown GPAW citation stage group: {stage_group}')
     path = Path(directory) / (stage_group + '.txt')
-    path.write_text(''.join(key + '\n' for key in sorted(set(components))), encoding='utf-8')
+    lines = sorted(set(components)) + ['stage:' + stage for stage in stages]
+    path.write_text(''.join(line + '\n' for line in lines), encoding='utf-8')
 
 
 def read_citation_parts(directory):
     """Combine only the parts in the current invocation's temporary directory."""
     components = set()
+    stages = []
     for group in ('electronic', 'optical'):
         path = Path(directory) / (group + '.txt')
         if path.is_file():
-            components.update(path.read_text(encoding='utf-8').splitlines())
-    return tuple(sorted(components))
+            for line in path.read_text(encoding='utf-8').splitlines():
+                if line.startswith('stage:'):
+                    stages.append(line[6:])
+                else:
+                    components.add(line)
+    return tuple(sorted(components)), tuple(stages)

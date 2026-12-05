@@ -8,6 +8,7 @@ Selection is deliberately independent of installed packages and input flags.
 Callers must supply components evidenced by the executed workflow.
 """
 
+from datetime import datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -148,4 +149,21 @@ def write_citations(directory, components):
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+    return path
+
+
+def append_citations(directory, workflow, calculations, components):
+    """Append one dated reference list for a completed calculation group."""
+    keys = citation_keys(components)
+    stamp = datetime.now().astimezone().isoformat(timespec='seconds')
+    heading = f'## {stamp} — {workflow}: {", ".join(calculations)}'
+    lines = [heading, '']
+    for key in keys:
+        author, title, journal, volume, pages, year, doi = _REFERENCES[key]
+        title = title.replace('{', '').replace('}', '')
+        lines.append(f'- {author}. {title}. *{journal}* **{volume}**, '
+                     f'{pages} ({year}). https://doi.org/{doi}')
+    path = Path(directory) / 'Citations.md'
+    with path.open('a', encoding='utf-8') as stream:
+        stream.write('\n\n' + '\n'.join(lines) + '\n')
     return path

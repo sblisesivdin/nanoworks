@@ -173,14 +173,19 @@ calculation capability.
 Automatic DFT citations
 -----------------------
 
-At the end of a ``dftsolve`` invocation, Nanoworks writes
-``Citations.bib`` in the calculation result directory if at least one
-calculation stage completed. A partially failed workflow includes only
-completed stages, not unexecuted stages. The electronic and optical GPAW
-processes contribute to one bibliography and one citation message.
-The bibliography is replaced for each invocation with completed stages;
-previous bibliographies are not merged. Preflight, dry-run and plotting
-do not generate citations.
+At the end of a ``dftsolve`` or ``dftconverge`` invocation, Nanoworks appends
+a dated section to ``Citations.md`` in the result directory when at least
+one calculation stage or convergence point has completed. Each section
+identifies the solver, engine and completed work and lists the relevant
+publications with DOI links. Convergence entries include completed point
+counts for each sweep. Partially failed workflows list completed work
+only. Electronic and optical GPAW processes contribute to one section
+and one citation message.
+
+Previous sections are retained without comparison or deduplication across
+runs. Within a section, each reference appears once. Existing BibTeX
+files are left untouched. Preflight, dry-run and plotting do not generate
+citations.
 
 The initial implementation includes the actual DFT engine, ASE,
 recognized XC methods and managed pseudopotential families for newly
@@ -189,7 +194,8 @@ method. For reused ground states and other postprocessing stages,
 it deliberately does not infer the original XC or pseudopotentials from
 the current input. Additional tool-specific, dataset and method references
 may be needed. Review the bibliography before publication. If no
-calculation stage completes, an existing bibliography is left unchanged.
+calculation stage or convergence point completes, the citation history is
+left unchanged.
 A citation output error is reported without changing the calculation
 status.
 
