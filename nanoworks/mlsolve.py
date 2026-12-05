@@ -324,12 +324,12 @@ def main():
     model_type = calculator_params.pop('model')
     device_param = calculator_params.pop('device')
 
-    calc = get_ml_calculator(
-        model_type,
-        device=device_param,
-        **calculator_params
-    )
-    atoms.calc = calc
+    # Static evaluation handles calculator loading together with energy and
+    # forces so a failed model setup also invalidates a previous result.
+    if config.task != 'static':
+        atoms.calc = get_ml_calculator(
+            model_type, device=device_param, **calculator_params
+        )
 
     # Dispatch the selected task.
     exit_code = 0
@@ -343,6 +343,9 @@ def main():
         print("--- Starting Static Calculation ---")
         pe = fmax = None
         try:
+            atoms.calc = get_ml_calculator(
+                model_type, device=device_param, **calculator_params
+            )
             pe = atoms.get_potential_energy()
             forces = atoms.get_forces()
             fmax = np.max(np.linalg.norm(forces, axis=1))
@@ -359,8 +362,8 @@ def main():
                     print(f"Magnetic Moments (first 5 atoms): {mag[:5]}...")
                 except Exception as e:
                     print(f"Warning: Could not retrieve magnetic moments: {e}")
-        except Exception as e:
-            print(f"Calculation Error: {e}")
+        except (Exception, SystemExit) as e:
+            print(f"Calculation Error: {e}", file=sys.stderr)
             exit_code = 1
 
         if world.rank == 0:
