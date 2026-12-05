@@ -1928,6 +1928,7 @@ def main(argv=None):
         NotImplementedError,
         OSError,
         RuntimeError,
+        SyntaxError,
         TypeError,
         ValueError,
     ) as exc:

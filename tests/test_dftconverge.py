@@ -160,6 +160,26 @@ class TestDFTConvergeCLI(unittest.TestCase):
         self.assertIn('Parallel processes: 4', rendered)
         self.assertIn('no calculations executed', rendered)
 
+    def test_check_reports_malformed_python_input(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_file = root / 'malformed.py'
+            geometry_file = root / 'structure.cif'
+            input_file.write_text('Convergence_cutoffs = [\n', encoding='utf-8')
+            geometry_file.write_text('not parsed by check', encoding='utf-8')
+            errors = io.StringIO()
+            with redirect_stderr(errors), patch.object(
+                dftconverge, 'execute_with_citations'
+            ) as execute:
+                with self.assertRaises(SystemExit) as raised:
+                    dftconverge.main(['--check', '-i', str(input_file),
+                                      '-g', str(geometry_file)])
+                self.assertEqual(raised.exception.code, 2)
+                execute.assert_not_called()
+            self.assertIn('malformed.py', errors.getvalue())
+            self.assertNotIn('Traceback', errors.getvalue())
+            self.assertEqual(set(root.iterdir()), {input_file, geometry_file})
+
     def test_check_rejects_missing_task_values_without_engines(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

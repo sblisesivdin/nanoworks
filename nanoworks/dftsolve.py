@@ -9387,15 +9387,13 @@ def main():
 
         if args.auto:
             if args.geometryfile is None:
-                parprint("\033[91mERROR:\033[0m Auto mode (-a) requires a geometry file (-g).")
-                sys.exit(1)
+                return configuration_error('Auto mode (-a) requires a geometry file (-g).')
             inFile = os.path.join(os.getcwd(), args.geometryfile)
         elif args.inputfile is not None:
             configpath = os.path.join(os.getcwd(),args.inputfile)
             sys.path.append(os.getcwd())
         else:
-            parprint("\033[91mERROR:\033[0m Please use an input file with -i argument or use auto mode -a.")
-            sys.exit(1)
+            return configuration_error('Please use an input file with -i argument or use auto mode -a.')
 
 
         if args.geometryfile :
@@ -9459,7 +9457,7 @@ def main():
                 **({'overrides': cli_overrides} if cli_overrides else {}),
             )
 
-    except (ValueError, TypeError, NotImplementedError) as exc:
+    except (OSError, SyntaxError, ImportError, ValueError, TypeError, NotImplementedError) as exc:
         return configuration_error(f'Invalid calculation configuration: {exc}')
 
     if REQUESTED_PARALLEL is not None:

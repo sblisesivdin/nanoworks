@@ -898,6 +898,40 @@ class TestDFTSolveWorkflow(unittest.TestCase):
         self.assertFalse(payload['ok'])
         self.assertEqual(payload['errors'][0]['name'], 'configuration')
 
+    def test_check_json_reports_input_file_errors(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            malformed = root / 'malformed.py'
+            malformed.write_text('Ground_calc = (\n', encoding='utf-8')
+            missing_import = root / 'missing_import.py'
+            missing_import.write_text('import _nanoworks_nonexistent_test_module\n',
+                                      encoding='utf-8')
+            for args, diagnostic in (
+                ([], 'input file'),
+                (['-a'], 'geometry file'),
+                (['-i', str(root / 'absent.py')], 'absent.py'),
+                (['-i', str(malformed)], 'malformed.py'),
+                (['-i', str(missing_import)], '_nanoworks_nonexistent_test_module'),
+            ):
+                with (
+                    self.subTest(args=args),
+                    patch.object(sys, 'argv', ['dftsolve', '--check', '--json', *args]),
+                    patch.object(sys, 'path', sys.path[:]),
+                    patch('nanoworks.dftsolve.parprint') as output,
+                    patch('nanoworks.dftsolve.check_dft_configuration') as preflight,
+                    patch('nanoworks.dftsolve.run_calculation_stages') as run,
+                ):
+                    self.assertEqual(main(), 2)
+                    output.assert_called_once()
+                    payload = json.loads(output.call_args.args[0])
+                    self.assertFalse(payload['ok'])
+                    self.assertEqual(payload['schema_version'], 1)
+                    self.assertEqual(payload['errors'][0]['name'], 'configuration')
+                    self.assertIn(diagnostic, payload['errors'][0]['detail'])
+                    preflight.assert_not_called()
+                    run.assert_not_called()
+            self.assertEqual(set(root.iterdir()), {malformed, missing_import})
+
     def test_gpaw_child_command_preserves_override_and_energy_arguments(self):
         arguments = ['-i', 'input.py', '-E', 'GPAW', '-s', 'DOS_calc=True', '-e']
         command = build_gpaw_process_command(None, arguments)
