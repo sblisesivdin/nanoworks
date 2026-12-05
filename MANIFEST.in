@@ -7,6 +7,7 @@ graft docs/source
 graft skills
 include docs/requirements.txt
 include CONTRIBUTING.md
+include AGENTS.md
 include CODE_OF_CONDUCT.md
 include RELEASE_NOTES.md
 include CITATION.cff

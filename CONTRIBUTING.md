@@ -1,21 +1,71 @@
 Contributing
 ============
 
-We welcome contributions and hope this guide will make the `Nanoworks` code repository easier to understand. It is important to mention that the `Nanoworks` software development is run voluntarily and therefore we need to build a community that can support user questions, attract new users, maintain documentation, write tutorials, and develops new features to make this software a useful tool for all users.
+Nanoworks is developed voluntarily. Contributions to scientific correctness,
+reproducible bug reports, documentation, examples and small, tested fixes
+are welcome. The project is a command-line toolkit; new users should start
+with the [scientific manual](https://nanoworks.readthedocs.io/) rather than
+reading solver internals.
 
 Current Development Scope
 -------------------------
 
-As of October 11, 2026, development is in feature freeze. Current work focuses
-on bug fixes and clearer installation, existing examples and tutorials.
-New solver capabilities, input keywords and command-line options are deferred.
-Feature ideas may still be recorded for a future development cycle.
+The 27.2 release retains a scientific feature freeze. Compatibility fixes,
+scientific correctness, usability, documentation and discoverability may be
+improved without adding new scientific methods. Discuss new solver
+capabilities, input keywords, CLI options, dependencies or broad architectural
+changes with the maintainers before implementation. Prefer a small,
+independently testable fix over unrelated refactoring.
 
 Describe how a bug was reproduced and how the correction was checked. Keep
 static checks separate from actual engine execution: documentation checks do
 not validate GPAW/QE calculations, MPI behavior or numerical accuracy. Before
 a release candidate, validate representative calculations on a machine with
 the required engines and data, including serial and MPI runs.
+
+Source code map
+---------------
+
+Start with the relevant entry point in `pyproject.toml`; the calculation
+commands are the supported user-facing interface.
+
+| Area | Where to start |
+| --- | --- |
+| Package version, CLI and resource installation | `nanoworks/__init__.py`, `nanoworks/cli.py` |
+| DFT configuration, preflight, dry-run and stage orchestration | `nanoworks/dftsolve.py`: `main`, `check_dft_configuration`, `prepare_qe_dry_run`, `run_calculation_stages` |
+| DFT engines and shared engine behavior | `nanoworks/engine/` (QE and GPAW, loaded on demand) |
+| DFT convergence | `nanoworks/dftconverge.py`, `nanoworks/convergence.py`, `nanoworks/convergence_backends/` |
+| Numerical settings | `nanoworks/pseudos.py`, `cutoffs.py`, `occupations.py`, `scf.py`, `hubbard.py`, `hybrids.py`, `phonon_settings.py` within `nanoworks/` |
+| MD and ML | `nanoworks/mdsolve.py`, `nanoworks/mlsolve.py` and the task-specific `ml_eos.py`, `ml_elastic.py`, `ml_phonon.py` modules |
+| Scientific output and citations | `nanoworks/tableio.py`, `band_results.py`, `dos.py`, `optical.py`, `citations.py`, `dft_citations.py` within `nanoworks/` |
+| Input conversion | `nanoworks/qeconverter.py`, `nanoworks/vaspconverter.py` |
+| Tests and reproducible inputs | `tests/`, `nanoworks/examples/` |
+| Shared documentation and packaging | `docs/source/`, `skills/nanoworks/SKILL.md`, `setup.py`, `MANIFEST.in`, `pyproject.toml` |
+
+Follow existing calls and tests from these locations before changing a
+scientific workflow. This is a navigation map, not a promise of a stable
+internal Python API.
+
+Design decisions to preserve
+----------------------------
+
+- Keep the CLI and reusable input files simple; explicit user settings
+  override backend defaults. Preserve backward compatibility and do not
+  silently change the requested physical model or replace an unsupported
+  workflow with another method.
+- Keep optional engines isolated. A QE-only installation should not require
+  GPAW; importing a module or asking for help must not start a calculation.
+- Preserve PseudoDojo NC as the default managed QE family and optional JTH PAW
+  selection. Keep backend-specific method restrictions and validate saved
+  state compatibility before reuse.
+- Check stage completion and exit status; never report a successful result
+  based solely on an older file. Preserve unit-labelled DAT tables and
+  backward-compatible readers. Cite completed work rather than merely
+  configured methods.
+- Keep one maintained Sphinx source tree for online and bundled local
+  documentation. Preserve input-first tutorials and existing examples.
+- Keep the current release automation; do not add Linux/Python CI matrices
+  or change installers as part of unrelated fixes.
 
 Writing Tutorials and Examples
 ------------------------------
@@ -92,13 +142,56 @@ We do not have any email list, IRC channel, Slack room, etc.
 Reporting Bugs and Feature Requests
 -----------------------------------
 
-If you encounter any bugs, crashes, or quirks while using the code, please report it on the [Issues](https://github.com/sblisesivdin/nanoworks/issues) page with an appropriate tag so that the developers can take care of it immediately. When reporting an issue, please be overly descriptive so we can reproduce it. Provide trackbacks, screenshots, and sample files to help us resolve the issue. Please create an issue with the "Bug report" template for reporting a bug.
+Use the [issue tracker](https://github.com/sblisesivdin/nanoworks/issues).
+Search for existing reports first. A useful bug report includes the
+Nanoworks version, backend version, relevant library and dataset/model
+identifiers, execution command, input and structure (or a shareable
+minimal reproduction), expected and actual behavior, exit status, and
+the relevant log or numerical table.
 
-Please do not hesitate to submit ideas for improvements to the `Nanoworks` software. To suggest an improvement, please create an [Issue](https://github.com/sblisesivdin/nanoworks/issues) with the "Feature Request" template. Please use descriptive and extensive information (links, videos, possible screenshots, etc.) to help the developers implement this functionality.
+For unexpected physical results, also explain the method, units, convergence
+settings and reference used for comparison. A difference between engines,
+an unconverged calculation or a model outside its training domain is not
+automatically a software defect. Uncertain diagnoses are welcome if labelled
+as such.
+
+Share only files you are authorized to publish. Remove credentials, cluster
+account details, unpublished research data and personal paths where
+appropriate; use a small public or synthetic structure when possible.
+
+For feature ideas, describe the scientific task, why the existing workflow
+is insufficient, alternatives, and a small example that could demonstrate
+the proposed improvement. An issue is not a commitment to implement it.
 
 Contributing New Code
 ---------------------
-If you have an idea to solve a bug or implement a new feature, please first create an issue as a bug report/feature request. We can then use that issue as a discussion thread to resolve the contribution implementation.
+
+Discuss the bug or proposed change in an issue when practical. Keep the
+patch focused, follow existing code style and include a regression test
+when a reproducible failure can be isolated. Prefer local checks without
+actual engines:
+
+```console
+python -m pytest tests/test_citations.py tests/test_dft_citations.py
+python -m pytest tests/test_documentation_build.py
+python -m unittest tests/test_documentation_resources.py
+python scripts/check_license_headers.py
+```
+
+Select tests for the affected area; these examples are not a complete
+regression suite. Install the relevant test dependencies if needed. Run
+real-engine tests only with suitable software, data and authorized
+resources; avoid heavy MPI in shared/cloud environments. Report exact
+commands, actual results and skipped or blocked checks. Do not equate a
+mocked test or documentation build with numerical validation.
+
+AI-assisted contributions are welcome under the same requirements. Review
+generated changes and explanations before submission. Do not publish
+issues or pull requests on another person's behalf without their approval.
+Use the [repository agent instructions](https://github.com/sblisesivdin/nanoworks/blob/main/AGENTS.md)
+for a short development checklist; the usage skill in
+`skills/nanoworks/SKILL.md` is for performing calculations, not for changing
+the software.
 
 Licensing
 ---------
@@ -131,9 +224,10 @@ New Release
 The next release target is `27.2.0`; the current unreleased source uses `27.2.0rc0`.
 
 In each new release, the following steps must be completed.
-- Update `__version__` variable in `‎nanoworks/__init__.py` as YY.m.x. Here, YY is the year, m (or mm) is the month, and x is the step number (first step is 0) of releases for that month. There is no minor or major release.
+- Update `__version__` in `nanoworks/__init__.py` as YY.m.x. Here, YY is the year, m (or mm) is the month, and x is the step number (first step is 0) of releases for that month. There is no minor or major release.
 - Update `RELEASE_NOTES.md` with the final release version and date. Package metadata in `pyproject.toml` reads the version from `nanoworks.__version__`.
 - Sphinx `release` and `version` in `docs/source/conf.py` derive from the same package version; verify them instead of maintaining a separate version string.
+- Verify the source distribution and wheel, including examples, the local manual and Agent Skill, with the existing release process. Record actual validation results.
 - On the releases page, click `Draft a new release` and create a new tag with the version number.
 - Give a general title, give some highlights information, write Release Notes (copy/paste from RELEASE_NOTES.md page, it can be automatized in future).
 - Select `Create a discussion for this release` and then finish the release.

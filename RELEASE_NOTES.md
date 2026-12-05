@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Document source navigation and existing development decisions for contributors, add repository agent instructions, and replace generic issue templates with scientific CLI reporting guidance.
+
 - Add the official provider-independent Nanoworks Agent Skill and a version-relative llms.txt documentation index; include both in the web and bundled HTML manuals.
 
 - Clarify DFPT versus finite-displacement phonon inputs, add missing companion tutorial inputs, and document additional backend and result-directory precautions.

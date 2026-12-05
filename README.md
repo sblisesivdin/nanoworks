@@ -374,6 +374,12 @@ scientific methods record. See the
 [citation guide](https://nanoworks.readthedocs.io/en/latest/citing.html)
 and [CITATION.cff](CITATION.cff) for details.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for reproducible bug reports, the
+source code map, development decisions and local checks. AI-assisted source
+contributions follow the same guidance; see [AGENTS.md](AGENTS.md).
+
 ## Licensing
 This project is licensed under the [MIT license](LICENSE.md). Preserve the
 copyright and permission notices when redistributing it. See

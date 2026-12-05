@@ -1,20 +1,27 @@
 ---
 name: Feature request
-about: Suggest an idea for this project
+about: Suggest a scientific workflow or usability improvement
 title: ''
 labels: ''
 assignees: ''
-
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+**Scientific task or usability problem**
 
-**Describe the solution you'd like**
-A clear and concise description of what you want to happen.
+What are you trying to do, and why is the existing workflow insufficient?
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
+**Proposed improvement**
+
+Describe the expected behavior and, if possible, a small input or example
+that could demonstrate it.
+
+**Alternatives and limitations**
+
+Can existing commands, another engine or an external tool already solve
+the problem? What scientific assumptions, dependencies or compatibility
+changes would the proposal require?
 
 **Additional context**
-Add any other context or screenshots about the feature request here.
+
+References and shareable examples are welcome. Proposals may be discussed
+for a later release; submission does not imply implementation.
