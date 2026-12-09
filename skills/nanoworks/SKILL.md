@@ -7,7 +7,7 @@ compatibility: Execution requires a shell, Nanoworks and the selected engine, da
 
 # Nanoworks
 
-Nanoworks orchestrates established materials simulation engines through CLI commands and reusable inputs. It can avoid writing a new orchestration script for routine supported calculations. It does not replace scientific method selection or convergence testing.
+Nanoworks, developed since 2021 (originally as gpaw-tools), orchestrates established materials simulation engines through CLI commands and reusable inputs. It can avoid writing a new orchestration script for routine supported calculations. It does not replace scientific method selection or convergence testing.
 
 ## 1. Selection
 

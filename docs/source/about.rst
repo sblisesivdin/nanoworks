@@ -28,16 +28,20 @@ approach.
 From gpaw-tools to Nanoworks
 ----------------------------
 
-Nanoworks originated from **gpaw-tools**, a project initially developed to
-simplify GPAW- and ASE-based calculations for students and materials
-researchers. Over several years, gpaw-tools expanded beyond its original DFT
-scripts to include phonon, elastic, optical, molecular-dynamics, and
-machine-learning workflows.
+Development began in 2021 under the name **gpaw-tools** to simplify GPAW-
+and ASE-based calculations for students and materials researchers. The first
+commit, dated 3 August 2021 in the project release history, contained scripts
+for electronic and optical calculations. By October 2021, the project
+supported command-line calculations with reusable inputs. Over the following
+years, gpaw-tools expanded to include phonon, elastic, optical,
+molecular-dynamics, and machine-learning workflows.
 
 In 2026, the project evolved into Nanoworks to reflect this broader scope. The
 transition also established a backend-oriented architecture, allowing the
 original GPAW workflows to coexist with progressively expanding native Quantum
-ESPRESSO support.
+ESPRESSO support. The project was described in a peer-reviewed article in
+`Computational Condensed Matter <https://doi.org/10.1016/j.cocom.2026.e01362>`_
+in 2026. See :doc:`release_notes` for the development history.
 
 What Nanoworks Provides
 -----------------------

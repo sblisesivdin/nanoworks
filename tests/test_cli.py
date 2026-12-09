@@ -161,6 +161,7 @@ class TestNanoworksCLI(unittest.TestCase):
                 cli.main()
 
         rendered = output.getvalue()
+        self.assertIn('Developed for materials research since 2021.', rendered)
         self.assertIn('ASE: 3.26.0', rendered)
         self.assertIn('GPAW: not installed (optional)', rendered)
         self.assertIn('Phonopy: not installed (optional)', rendered)

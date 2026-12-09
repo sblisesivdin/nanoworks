@@ -28,7 +28,7 @@ version = {attr = "nanoworks.__version__"}
 [project]
 name = "nanoworks"
 dynamic = ["version"]
-description = "Open-source command-line toolkit for materials simulations with DFT, molecular dynamics and machine-learned potentials"
+description = "Open-source command-line toolkit for materials simulations with DFT, molecular dynamics and machine-learned potentials, developed since 2021"
 readme = "README.md"
 requires-python = ">=3.8" 
 license = { file = "LICENSE.md" }

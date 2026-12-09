@@ -1,4 +1,7 @@
 # Nanoworks
+
+Developed for materials research since 2021.
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![Issues:](https://img.shields.io/github/issues/sblisesivdin/nanoworks)](https://github.com/sblisesivdin/nanoworks/issues)
 [![Pull requests:](https://img.shields.io/github/issues-pr/sblisesivdin/nanoworks)](https://github.com/sblisesivdin/nanoworks/pulls)
@@ -65,7 +68,9 @@ The [documentation index](https://nanoworks.readthedocs.io/en/latest/llms.txt)
 helps locate the relevant scientific documentation. Use the matching release
 or the installed copy rather than mixing documentation versions.
 
-Nanoworks was previously known as **gpaw-tools**.
+Development began in 2021 under the name **gpaw-tools**. The project became
+Nanoworks in 2026 as its scope broadened. See the [release history](RELEASE_NOTES.md)
+for the development record.
 
 ## Installation
 

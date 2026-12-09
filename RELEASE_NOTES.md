@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Make the project's development history since 2021 visible in the README, About page, package metadata, version report and agent documentation.
+
 - Report missing, malformed or unavailable Python DFT inputs through the existing configuration error path, retaining machine-readable preflight errors; handle malformed convergence inputs without a traceback.
 
 - Use the same example-directory lookup for discovery and installation; report the source Agent Skill in editable checkouts without requiring an HTML build.

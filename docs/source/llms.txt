@@ -2,6 +2,8 @@
 
 > Nanoworks is an open-source command-line toolkit for reproducible materials simulations using DFT, molecular dynamics and machine-learned interatomic potentials. It coordinates established engines using reusable input files and organized results.
 
+Development began in 2021 as gpaw-tools; the project became Nanoworks in 2026. See [About Nanoworks](about.html) and the release history for context.
+
 Use the version of this documentation corresponding to the installed Nanoworks release. Run `nanoworks --version` to locate the bundled local manual where available. Capabilities depend on the selected backend, method and potential. Tutorial outputs are illustrative, not a certification of convergence.
 
 ## Start here

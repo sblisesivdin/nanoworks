@@ -99,6 +99,7 @@ def print_version_information():
 
     print("--------------------------------------------------------------------")
     print("Welcome to Nanoworks!")
+    print("Developed for materials research since 2021.")
     print(f"Version: {nanoworks.__version__}")
     print("--------------------------------------------------------------------")
     print("Libraries used:")
