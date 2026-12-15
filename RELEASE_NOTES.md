@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Streamline the README into a project overview, installation entry points and first calculation, with detailed command and scientific references in the shared manual.
+
 - Report the selected auto-mode k-point settings after CLI overrides, clarify starting defaults and add direct navigation from tutorials to first calculations and the keyword reference.
 
 - Make the project's development history since 2021 visible in the README, About page, package metadata, version report and agent documentation.
