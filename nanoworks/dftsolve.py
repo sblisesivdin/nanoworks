@@ -1228,7 +1228,14 @@ def struct_from_auto(
     if report_structure:
         parprint(f"Auto-configured for {struct_name}: {config.Engine}, {config.XC_calc}, {config.Wavefunction_cutoff}eV, Spin={config.Spin_calc}")
         parprint(f"Geometry analysis: Cell {cell_lengths}, Spans {spans}")
-        parprint(f"Vacuum detected: {is_vacuum} -> K-points set to {kpts}")
+        parprint(f"Possible vacuum directions (auto heuristic): {is_vacuum}")
+        if config.Ground_kpts_density is not None:
+            parprint(f"Ground k-point density: {config.Ground_kpts_density} "
+                     "(overrides the explicit mesh)")
+        else:
+            selected_mesh = [config.Ground_kpts_x, config.Ground_kpts_y,
+                             config.Ground_kpts_z]
+            parprint(f"Ground k-point mesh: {selected_mesh}")
         if write_output:
             parprint(f"Generated input file: {input_filename}")
     

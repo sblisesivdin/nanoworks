@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Report the selected auto-mode k-point settings after CLI overrides, clarify starting defaults and add direct navigation from tutorials to first calculations and the keyword reference.
+
 - Make the project's development history since 2021 visible in the README, About page, package metadata, version report and agent documentation.
 
 - Report missing, malformed or unavailable Python DFT inputs through the existing configuration error path, retaining machine-readable preflight errors; handle malformed convergence inputs without a traceback.

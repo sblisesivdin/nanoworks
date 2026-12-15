@@ -828,6 +828,27 @@ class TestDFTSolveWorkflow(unittest.TestCase):
             self.assertIn('DOS_calc = False', text)
             self.assertIn('Wavefunction_cutoff = 650', text)
 
+    def test_auto_reports_selected_kpoint_settings_after_overrides(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            geometry = Path(tmpdir) / 'si.cif'
+            write(geometry, Atoms('Si', positions=[[0, 0, 0]],
+                                  cell=[5, 5, 5], pbc=True))
+            for overrides, expected in (
+                ({'Ground_kpts_x': 2, 'Ground_kpts_y': 3,
+                  'Ground_kpts_z': 4}, 'Ground k-point mesh: [2, 3, 4]'),
+                ({'Ground_kpts_density': 2.5},
+                 'Ground k-point density: 2.5 (overrides the explicit mesh)'),
+            ):
+                with self.subTest(overrides=overrides), patch(
+                    'nanoworks.dftsolve.parprint'
+                ) as output:
+                    struct_from_auto(geometry, write_output=False,
+                                     overrides=overrides)
+                    lines = [call.args[0] for call in output.call_args_list]
+                    self.assertIn(expected, lines)
+                    self.assertFalse(any('K-points set to' in line for line in lines))
+            self.assertEqual(list(Path(tmpdir).iterdir()), [geometry])
+
     def test_cli_override_metadata_in_preflight_json(self):
         config = DFTConfig(Ground_calc=True)
         config._cli_overrides = {'Ground_calc': True, 'Engine': 'GPAW'}

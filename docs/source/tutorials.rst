@@ -7,6 +7,12 @@ Tutorials
 Choose an example. Each page shows the input, the run command and the results.
 Comments beside the input lines explain their purpose.
 
+If you are new to Nanoworks, start with
+:doc:`silicon bands and DOS <tutorials/silicon-gpaw>` or
+:ref:`a short QE input <dftsolve-short-input>` after installing the chosen
+engine. For a different scientific task, consult :doc:`capabilities`.
+The :doc:`input_file_keywords` reference explains how to adapt the examples.
+
 Install the bundled examples once:
 
 .. code-block:: bash

@@ -298,7 +298,15 @@ Imports from the input's own directory continue to work.
 
 The initial k-point mesh uses ASE's reciprocal-space density conversion
 (3 points per inverse Angstrom), with one point along directions identified
-as vacuum by auto mode. Enlarging a periodic cell reduces its mesh at fixed
+as possible vacuum by auto mode. This is a geometry heuristic, not a
+determination of dimensionality or electrostatic boundary conditions.
+Inspect the selected mesh, especially for non-orthogonal cells, large
+supercells or slabs. Explicit mesh overrides are respected, and a supplied
+``Ground_kpts_density`` takes precedence over the explicit mesh.
+
+Auto mode starts with PBE and a 450 eV wavefunction cutoff; a normal
+input file defaults to 340 eV and a 5 x 5 x 5 mesh when no sampling
+settings are supplied. Enlarging a periodic cell reduces its mesh at fixed
 density. These are starting settings; cutoff and k-point convergence still
 need to be checked for the chosen material.
 

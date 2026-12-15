@@ -3,11 +3,12 @@
 Input File Keywords
 ===================
 
-Two scripts use input files in **Nanoworks**:
+The calculation commands in **Nanoworks** use reusable input files:
 
 * ``dftsolve`` - main DFT calculations
 * ``mdsolve`` - molecular dynamics (MD) calculations
 * ``mlsolve`` - machine learning calculations
+* ``dftconverge`` - :doc:`DFT convergence studies <dftconverge>`
 
 The keyword documentation is split into separate pages for clarity.
 
