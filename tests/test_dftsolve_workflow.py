@@ -1446,6 +1446,27 @@ class TestDFTSolveWorkflow(unittest.TestCase):
             format_dft_preflight_report(report),
         )
 
+    def test_qe_preflight_reports_inherited_sampling_and_invalid_mesh(self):
+        config = DFTConfig(
+            Engine='QE', Ground_calc=True, DOS_calc=True,
+            bulk_configuration=Atoms('Si', cell=[5, 5, 5], pbc=True),
+            Ground_kpts_x=3, Ground_kpts_y=4, Ground_kpts_z=5,
+            DOS_kpts_z=1,
+        )
+        with patch('nanoworks.dftsolve.resolve_qe_pseudo_configuration',
+                   return_value=(Path('/pseudos'), {'Si': 'Si.upf'})):
+            report = check_dft_configuration(config, 'unused',
+                check_executables=False, check_saved_state=False)
+            checks = {item['name']: item for item in report['checks']}
+            self.assertIn('3 x 4 x 5', checks['kpoints:ground']['detail'])
+            self.assertIn('3 x 4 x 1', checks['kpoints:dos']['detail'])
+            config.DOS_kpts_z = 1.5
+            report = check_dft_configuration(config, 'unused',
+                check_executables=False, check_saved_state=False)
+            self.assertFalse(report['ok'])
+            self.assertTrue(any(item['name'] == 'kpoints:dos'
+                                for item in report['errors']))
+
     def test_qe_preflight_reports_missing_executable(self):
         config = DFTConfig(
             Engine='QE',

@@ -554,11 +554,13 @@ def resolve_qe_kpoint_size(
 ):
     """Resolve Nanoworks k-point settings to an explicit QE mesh."""
     if density is not None:
+        if isinstance(density, (bool, np.bool_)):
+            raise ValueError("QE k-point density must be finite and greater than zero.")
         density = float(density)
 
-        if density <= 0.0:
+        if not math.isfinite(density) or density <= 0.0:
             raise ValueError(
-                "QE k-point density must be greater than zero."
+                "QE k-point density must be finite and greater than zero."
             )
 
         mesh = kptdensity2monkhorstpack(
@@ -572,22 +574,22 @@ def resolve_qe_kpoint_size(
             for value in mesh
         )
 
-    mesh = tuple(
-        int(value)
-        for value in size
-    )
+    values = tuple(size)
+    if len(values) != 3:
+        raise ValueError("QE k-point mesh must contain exactly 3 values.")
 
-    if len(mesh) != 3:
-        raise ValueError(
-            "QE k-point mesh must contain exactly 3 values."
-        )
-
-    if any(value <= 0 for value in mesh):
-        raise ValueError(
-            "QE k-point mesh values must be positive integers."
-        )
-
-    return mesh
+    mesh = []
+    for value in values:
+        try:
+            integer = int(value)
+            valid = (not isinstance(value, (bool, np.bool_))
+                     and integer > 0 and float(value) == integer)
+        except (TypeError, ValueError, OverflowError):
+            valid = False
+        if not valid:
+            raise ValueError("QE k-point mesh values must be positive integers.")
+        mesh.append(integer)
+    return tuple(mesh)
 
 
 def resolve_qe_exx_qpoint_grid(atoms, density):
@@ -608,13 +610,7 @@ def build_kpoint_settings(size, gamma=False):
     Nanoworks ``gamma=True`` means a Gamma-centered mesh, not a
     Gamma-only calculation.
     """
-    mesh = tuple(int(value) for value in size)
-
-    if len(mesh) != 3:
-        raise ValueError("QE k-point mesh must contain exactly 3 values.")
-
-    if any(value <= 0 for value in mesh):
-        raise ValueError("QE k-point mesh values must be positive integers.")
+    mesh = resolve_qe_kpoint_size(None, size=size)
 
     if gamma:
         shifts = (0, 0, 0)

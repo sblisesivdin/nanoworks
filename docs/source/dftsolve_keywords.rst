@@ -844,6 +844,10 @@ Electronic Calculations Keywords
     :Default: ``5``
 
     Number of k-points in x, y, z directions. Ignored if ``Ground_kpts_density`` is supplied.
+    QE requires positive integer mesh values and a finite positive density.
+    Its ``--check`` report shows the resolved ground, DOS, optical and elastic
+    meshes for requested stages on the initial structure; density-based meshes
+    may change after relaxation.
 
 .. code-block:: python
 

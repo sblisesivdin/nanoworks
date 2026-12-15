@@ -3632,6 +3632,19 @@ class TestQEEngine(unittest.TestCase):
             all(value > 0 for value in mesh)
         )
 
+    def test_qe_sampling_rejects_invalid_values_without_truncation(self):
+        for value in (True, 0, -1, 2.5, float('nan'), float('inf')):
+            with self.subTest(mesh=value):
+                with self.assertRaises(ValueError):
+                    resolve_qe_kpoint_size(None, size=(2, value, 3))
+                with self.assertRaises(ValueError):
+                    build_kpoint_settings((2, value, 3))
+        for value in (True, 0, -1, float('nan'), float('inf')):
+            with self.subTest(density=value), self.assertRaises(ValueError):
+                resolve_qe_kpoint_size(None, density=value)
+        self.assertEqual(resolve_qe_kpoint_size(None, size=(2, 3.0, 4)),
+                         (2, 3, 4))
+
     def test_resolve_qe_occupation_supports_tetrahedra(self):
         result = resolve_qe_occupation(
             'tetrahedra'

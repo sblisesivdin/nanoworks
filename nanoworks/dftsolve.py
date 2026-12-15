@@ -7362,6 +7362,41 @@ def check_dft_configuration(
 
     if config.Engine == 'QE':
         engine = load_engine_module('QE')
+        atoms = config.bulk_configuration
+        if atoms is not None:
+            ground_size = (config.Ground_kpts_x, config.Ground_kpts_y,
+                           config.Ground_kpts_z)
+            ground_gamma = (config.Gamma if config.Ground_gamma is None
+                            else config.Ground_gamma)
+            sampling_stages = []
+            if config.Ground_calc:
+                sampling_stages.append(('ground', None))
+            for enabled, label, prefix in (
+                (config.Elastic_calc, 'elastic', 'Elastic'),
+                (config.DOS_calc, 'dos', 'DOS'),
+                (config.Optical_calc, 'optical', 'Opt'),
+            ):
+                if enabled:
+                    sampling_stages.append((label, prefix))
+            for label, prefix in sampling_stages:
+                try:
+                    density, size, gamma = config.Ground_kpts_density, ground_size, ground_gamma
+                    if prefix is not None:
+                        density, size, gamma = resolve_stage_kpoint_settings(
+                            stage_density=getattr(config, prefix + '_kpts_density'),
+                            stage_size=tuple(getattr(config, prefix + '_kpts_' + axis)
+                                             for axis in 'xyz'),
+                            stage_gamma=getattr(config, prefix + '_gamma'),
+                            ground_density=density, ground_size=size,
+                            ground_gamma=gamma, atoms=atoms,
+                        )
+                    mesh = engine.resolve_qe_kpoint_size(atoms, density=density, size=size)
+                except (TypeError, ValueError, OverflowError) as exc:
+                    add('error', f'kpoints:{label}', str(exc))
+                else:
+                    add('ok', f'kpoints:{label}', ' x '.join(map(str, mesh))
+                        + (' (Gamma-centered)' if gamma else ' (automatic shifts)')
+                        + '; initial structure')
         if config.Phonon_calc and config.Hubbard_U:
             if importlib.util.find_spec('phonopy') is None:
                 add('error', 'python:phonopy', 'phonopy is required for QE Hubbard-U phonons.')

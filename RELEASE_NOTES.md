@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Report effective QE sampling in preflight and reject invalid or fractional mesh values instead of silently truncating them; preserve existing sampling defaults and override priorities.
+
 - Streamline the README into a project overview, installation entry points and first calculation, with detailed command and scientific references in the shared manual.
 
 - Report the selected auto-mode k-point settings after CLI overrides, clarify starting defaults and add direct navigation from tutorials to first calculations and the keyword reference.

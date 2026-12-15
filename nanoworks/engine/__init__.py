@@ -308,7 +308,7 @@ def resolve_stage_kpoint_settings(
             from ase.calculators.calculator import kptdensity2monkhorstpack
             ground_size = kptdensity2monkhorstpack(atoms, density, even=None)
         size = tuple(
-            int(ground) if stage is None else stage
+            ground if stage is None else stage
             for stage, ground in zip(stage_size, ground_size)
         )
         return None, size, gamma
