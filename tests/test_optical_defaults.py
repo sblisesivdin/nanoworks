@@ -107,6 +107,20 @@ class TestOpticalDefaults(unittest.TestCase):
         self.assertIsNone(config.Opt_num_of_bands)
         self.assertEqual(config.DOS_integration, 'tetrahedron')
 
+    def test_qe_preflight_reports_linewidth_and_warns_about_coarse_grid(self):
+        for npoints, status in ((101, 'warning'), (4001, 'ok')):
+            with self.subTest(npoints=npoints):
+                config = self.config(Opt_eta=.05, Opt_min_en=0., Opt_max_en=20.,
+                                     Opt_num_of_data=npoints)
+                report = check_dft_configuration(config, str(self.root / 'sample'),
+                    check_executables=False, check_saved_state=False)
+                self.assertTrue(report['ok'])
+                checks = {item['name']: item for item in report['checks']}
+                self.assertIn('intersmear=0.05 eV', checks['optical-broadening']['detail'])
+                self.assertIn('FWHM=0.05 eV', checks['optical-broadening']['detail'])
+                self.assertEqual(checks['optical-frequency-grid']['status'], status)
+                self.assertEqual(config.Opt_eta, .05)
+
     def test_preflight_rejects_occupied_only_basis_and_missing_valence_metadata(self):
         for config in (self.config(Opt_num_of_bands=4),
                        self.config(Pseudopotentials={'Si': 'missing.upf'})):

@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Report native RPA broadening and frequency-grid resolution in optical preflight and result summaries without changing Opt_eta or engine defaults.
+
 - Report effective QE sampling in preflight and reject invalid or fractional mesh values instead of silently truncating them; preserve existing sampling defaults and override priorities.
 
 - Streamline the README into a project overview, installation entry points and first calculation, with detailed command and scientific references in the shared manual.

@@ -2157,7 +2157,14 @@ Optical Calculations Keywords
     frequency response has approximately FWHM = ``2 * eta``. QE's
     ``smeartype='gauss'`` input does not select Gaussian broadening for
     ``calculation='eps'``; that switch is used by ``jdos``. The wrapper
-    does not rescale the parameter. See
+    does not rescale the parameter. For RPA, ``dftsolve --check`` reports
+    the native parameter and estimated isolated-resonance FWHM. It warns
+    if the requested QE frequency step or initial GPAW nonlinear step
+    provides fewer than five intervals per nominal linewidth (or if GPAW
+    uses zero broadening). This is a sampling heuristic, not a convergence
+    test; GPAW's grid becomes coarser at higher energies. Completed optical
+    summaries also record the native broadening and the largest actual
+    energy step of each exported table. See
     :doc:`examples/silicon-rpa-cross-engine-audit` for source references,
     recorded spectra and comparison limitations.
 

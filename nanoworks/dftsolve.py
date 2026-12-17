@@ -263,7 +263,7 @@ from nanoworks.optical import (
     validate_optical_settings, validate_optical_table, run_optical_exports,
     derive_optical_table, write_optical_table, write_optical_summary,
     generate_optical_figures, resolve_optical_occupation,
-    optical_engine_occupation, resolve_qe_optical_bands,
+    optical_engine_occupation, resolve_qe_optical_bands, describe_rpa_broadening,
 )
 from nanoworks.dos import (
     ensure_gpaw_soc_dos_weights,
@@ -7291,13 +7291,32 @@ def check_dft_configuration(
 
     if config.Optical_calc:
         try:
-            validate_optical_settings(config)
+            optical_settings = validate_optical_settings(config)
             occupation = resolve_optical_occupation(config)
         except (TypeError, ValueError) as exc:
             add('error', 'optical-settings', str(exc))
         else:
             add('ok', 'optical-occupation', f'{occupation["scheme"]}, '
                 f'width={occupation["width"]} eV ({occupation["source"]})')
+            broadening = describe_rpa_broadening(config.Engine, optical_settings)
+            if broadening is not None:
+                fwhm = broadening['nominal_isolated_fwhm_ev']
+                width = f'{fwhm:g} eV' if fwhm is not None else 'not representable'
+                add('ok', 'optical-broadening',
+                    f'{config.Engine} {broadening["native_parameter"]}='
+                    f'{broadening["native_value_ev"]:g} eV; '
+                    f'approximate isolated-resonance FWHM={width}')
+                step = broadening['frequency_step_ev']
+                detail = f'{broadening["frequency_step_kind"]}={step:g} eV'
+                if fwhm == 0.:
+                    add('warning', 'optical-frequency-grid',
+                        detail + '; zero broadening does not define a resolved finite linewidth.')
+                elif fwhm is not None and fwhm < 5. * step:
+                    add('warning', 'optical-frequency-grid',
+                        detail + '; fewer than five nominal intervals per isolated linewidth; '
+                        'consider a finer frequency grid and test convergence.')
+                else:
+                    add('ok', 'optical-frequency-grid', detail)
 
     phonon_details = None
     if config.Phonon_calc:

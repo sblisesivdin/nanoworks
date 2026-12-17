@@ -164,6 +164,34 @@ def validate_optical_settings(config):
     return result
 
 
+def describe_rpa_broadening(engine, settings):
+    """Describe native RPA linewidth and requested grid without rescaling inputs.
+
+    FWHM is an isolated, narrow-resonance estimate, not a measured peak width.
+    The GPAW nonlinear grid starts at Opt_domega0 and becomes coarser.
+    """
+    if settings['Opt_calc_type'] != 'RPA' or engine not in ('QE', 'GPAW'):
+        return None
+    eta = settings['Opt_eta']
+    if engine == 'QE':
+        parameter = 'intersmear'
+        fwhm = eta
+        step = (settings['Opt_max_en'] - settings['Opt_min_en']) / (settings['Opt_num_of_data'] - 1)
+        step_kind = 'requested uniform step'
+    else:
+        parameter = 'eta'
+        fwhm = 2. * eta
+        step = settings['Opt_domega0']
+        step_kind = 'initial nonlinear step'
+    return {
+        'native_parameter': parameter,
+        'native_value_ev': eta,
+        'nominal_isolated_fwhm_ev': fwhm if math.isfinite(fwhm) else None,
+        'frequency_step_ev': step,
+        'frequency_step_kind': step_kind,
+    }
+
+
 def validate_optical_table(data):
     """Require finite seven-column spectra on an increasing nonnegative grid."""
     try:
@@ -256,6 +284,9 @@ def write_optical_summary(path, config, table_files):
     from nanoworks.phonon_cache import write_json_atomic
     settings = validate_optical_settings(config)
     settings['occupation'] = resolve_optical_occupation(config)
+    broadening = describe_rpa_broadening(config.Engine, settings)
+    if broadening is not None:
+        settings['rpa_broadening'] = broadening
     if hasattr(config, '_resolved_optical_bands'):
         settings['resolved_bands'] = dict(config._resolved_optical_bands)
     path = Path(path).resolve()
@@ -274,6 +305,7 @@ def write_optical_summary(path, config, table_files):
             'npoints': len(table),
             'energy_min_ev': float(table[0, 0]),
             'energy_max_ev': float(table[-1, 0]),
+            'energy_max_step_ev': float(np.max(np.diff(table[:, 0]))),
         }
     report = {
         'schema_version': 2,

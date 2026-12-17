@@ -5,7 +5,7 @@
 import unittest
 from types import SimpleNamespace
 
-from nanoworks.optical import validate_optical_settings
+from nanoworks.optical import describe_rpa_broadening, validate_optical_settings
 
 
 class TestOpticalSettings(unittest.TestCase):
@@ -17,6 +17,24 @@ class TestOpticalSettings(unittest.TestCase):
             Opt_BSE_valence=range(0, 3), Opt_BSE_conduction=range(4, 7))
         values.update(changes)
         return SimpleNamespace(**values)
+
+    def test_rpa_broadening_reports_native_linewidths_and_grid(self):
+        for engine, parameter, width, step_kind in (
+                ('QE', 'intersmear', .05, 'requested uniform step'),
+                ('GPAW', 'eta', .1, 'initial nonlinear step')):
+            with self.subTest(engine=engine):
+                settings = validate_optical_settings(self.config(Engine=engine))
+                result = describe_rpa_broadening(engine, settings)
+                self.assertEqual(result['native_parameter'], parameter)
+                self.assertEqual(result['native_value_ev'], .05)
+                self.assertEqual(result['nominal_isolated_fwhm_ev'], width)
+                self.assertAlmostEqual(result['frequency_step_ev'], .05)
+                self.assertEqual(result['frequency_step_kind'], step_kind)
+                self.assertEqual(settings['Opt_eta'], .05)
+        settings = validate_optical_settings(self.config(Opt_eta=0.))
+        self.assertEqual(describe_rpa_broadening('GPAW', settings)['nominal_isolated_fwhm_ev'], 0.)
+        settings = validate_optical_settings(self.config(Opt_calc_type='BSE'))
+        self.assertIsNone(describe_rpa_broadening('GPAW', settings))
 
     def test_gpaw_rejects_unsupported_mode_and_spin_bse(self):
         for changes, message in ((dict(Mode='FD'), 'PW mode'),
@@ -116,9 +134,31 @@ class TestOpticalSummary(unittest.TestCase):
             self.assertEqual(report['method'], 'RPA')
             self.assertEqual(report['tables']['x']['npoints'], 2)
             self.assertEqual(report['tables']['x']['energy_max_ev'], 1.)
+            self.assertEqual(report['tables']['x']['energy_max_step_ev'], 1.)
+            self.assertEqual(report['settings']['rpa_broadening']['nominal_isolated_fwhm_ev'], .05)
             self.assertEqual(report['tables']['x']['sha256'], hashlib.sha256(table.read_bytes()).hexdigest())
             self.assertEqual(report['settings']['Opt_num_of_data'], 401)
             self.assertEqual(report['columns'][5], 'Absorption(1/cm)')
+
+    def test_gpaw_summary_records_nonuniform_grid_and_omits_rpa_details_for_bse(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from nanoworks.optical import write_optical_summary
+        with tempfile.TemporaryDirectory() as directory:
+            table = Path(directory) / 'x.dat'
+            table.write_text('columns\n0 3 4 2 1 0 .2\n.01 3 4 2 1 0 .2\n.05 3 4 2 1 0 .2\n')
+            path = Path(directory) / 'summary.json'
+            for method in ('RPA', 'BSE'):
+                config = TestOpticalSettings().config(Opt_calc_type=method,
+                    XC_calc='PBE', Spin_calc=False)
+                write_optical_summary(path, config, {'x': table})
+                report = json.loads(path.read_text())
+                self.assertAlmostEqual(report['tables']['x']['energy_max_step_ev'], .04)
+                if method == 'RPA':
+                    self.assertEqual(report['settings']['rpa_broadening']['nominal_isolated_fwhm_ev'], .1)
+                else:
+                    self.assertNotIn('rpa_broadening', report['settings'])
 
     def test_invalid_table_retains_previous_summary(self):
         import tempfile
@@ -170,6 +210,8 @@ class TestOpticalSummaryLoading(unittest.TestCase):
             summary, _ = self.make_results(directory)
             report = json.loads(summary.read_text())
             report['schema_version'] = 1
+            report['settings'].pop('rpa_broadening')
+            report['tables']['x'].pop('energy_max_step_ev')
             report['tables']['x']['file'] = '/old-computer/results/x.dat'
             summary.write_text(json.dumps(report))
             _, tables = load_optical_summary(summary)
