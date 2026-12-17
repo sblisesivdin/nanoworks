@@ -424,9 +424,10 @@ Follow the `GPAW dataset installation instructions
 <https://gpaw.readthedocs.io/install.html#paw-datasets>`_ for your machine or
 cluster. PAW datasets are distinct from the QE UPF libraries.
 
-Next follow :doc:`tutorials`. Run the example's ``--check`` command first.
-A successful preflight checks configuration and dependencies; it does not
-prove SCF convergence, MPI execution or scientific accuracy.
+Next follow :doc:`tutorials`. For a DFT calculation or convergence study,
+append ``--check`` to the tutorial's run command before running the actual
+calculation. A successful preflight checks configuration and dependencies;
+it does not prove SCF convergence, MPI execution or scientific accuracy.
 
 If something fails
 ------------------
