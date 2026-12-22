@@ -158,7 +158,7 @@ def run_eos(atoms, config, struct, optimizer_class=None):
         print(f"V0 = {result['volume_A3']:.6f} A^3/cell")
         print(f"B0 = {result['bulk_modulus_GPa']:.6f} GPa")
         print(f"B' = {result['bulk_modulus_pressure_derivative']:.6f}")
-        print(f'Raw data: {raw_path}\nFit: {fit_path}\nGraph: {graph_path}')
+        print('EOS calculation finished.')
         return 0
     except Exception as exc:
         report.pop('result', None)

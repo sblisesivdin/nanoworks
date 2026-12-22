@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Simplify solver terminal output, retain high-symmetry point labels, and write citation histories silently while preserving warnings and result files.
+
 - Report native RPA broadening and frequency-grid resolution in optical preflight and result summaries without changing Opt_eta or engine defaults.
 
 - Report effective QE sampling in preflight and reject invalid or fractional mesh values instead of silently truncating them; preserve existing sampling defaults and override priorities.

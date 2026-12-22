@@ -228,7 +228,7 @@ def run_elastic(atoms, config, struct, optimizer_class=None):
         report.update(status='success', result=result)
         np.savetxt(tensor_path, matrix, comments='', header=' '.join(f'C_{label}({units})' for label in report['voigt_labels']))
         save()
-        print(f'Elastic tensor [{units}]:\n{matrix}\nSummary: {summary_path}\nRaw samples: {raw_path}')
+        print(f'Elastic calculation finished. Tensor units: {units}.')
         return 0
     except Exception as exc:
         report.pop('result', None)

@@ -65,7 +65,7 @@ def test_publish_once_after_completed_points(monkeypatch, plan, failure, capsys)
     assert bib.startswith('old bibliography')
     assert 'dftconverge (QE): cutoff (3 points), kpoints (3 points)' in bib
     assert progress.call_count == 8
-    assert capsys.readouterr().out.count('Please cite') == 1
+    assert 'Please cite' not in capsys.readouterr().out
 
 
 def test_failure_before_first_point_preserves_bibliography(monkeypatch, plan):

@@ -3,6 +3,9 @@
 # See LICENSE.md in the project root for license terms.
 
 import ast
+import io
+from contextlib import redirect_stdout
+from unittest.mock import patch
 import tempfile
 import unittest
 import sys
@@ -29,6 +32,19 @@ class TestAutoInputs(unittest.TestCase):
                                          report_structure=False)
         path = Path(struct + '-CONFIG-NANOWORKS-Input-Auto.py')
         return geometry, path, config
+
+    def test_structure_report_lists_high_symmetry_labels(self):
+        geometry = self.root / 'cell.cif'
+        write(geometry, bulk('Si', 'diamond', a=5.43))
+        input_file = self.root / 'input.py'
+        input_file.write_text("Engine = 'QE'\n", encoding='utf-8')
+        points = {'G': [0., 0., 0.], 'X': [.5, 0., 0.], 'L': [.5, .5, .5]}
+        output = io.StringIO()
+        with patch('nanoworks.dftsolve.get_special_points', return_value=points), \
+                redirect_stdout(output):
+            struct_from_file(input_file, geometry, create_output=False)
+        self.assertIn('High-symmetry points: G, X, L', output.getvalue())
+        self.assertNotIn(str(points), output.getvalue())
 
     def test_auto_mesh_uses_reciprocal_density_and_shrinks_for_supercells(self):
         primitive = bulk('Si', 'diamond', a=5.43, cubic=True)

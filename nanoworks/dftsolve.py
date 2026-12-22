@@ -208,10 +208,7 @@ def restart_gpaw_with_mpi(
         )
         sys.exit(1)
 
-    print(
-        f"Restarting GPAW calculation with "
-        f"{parallel} cores: {' '.join(cmd)}"
-    )
+    print(f"Restarting GPAW calculation with {parallel} cores.")
 
     sys.stdout.flush()
     
@@ -1080,9 +1077,9 @@ def struct_from_file(
         struct = Path(geometryfile).stem
         config.bulk_configuration = read(geometryfile, index='-1')
         if report_structure:
-            parprint("Number of atoms imported from CIF file:"+str(config.bulk_configuration.get_global_number_of_atoms()))
-            parprint("Spacegroup of CIF file:",_spacegroup_label(config.bulk_configuration, symprec=1e-2))
-            parprint("Special Points usable for this spacegroup:",get_special_points(config.bulk_configuration.get_cell()))
+            parprint(f"Atoms: {config.bulk_configuration.get_global_number_of_atoms()}")
+            parprint("Spacegroup:", _spacegroup_label(config.bulk_configuration, symprec=1e-2))
+            parprint("High-symmetry points:", ", ".join(get_special_points(config.bulk_configuration.get_cell())))
 
     # Validate the final structure after any geometry-file override, before output or SCFs.
     if config.Phonon_calc:
@@ -1227,7 +1224,6 @@ def struct_from_auto(
 
     if report_structure:
         parprint(f"Auto-configured for {struct_name}: {config.Engine}, {config.XC_calc}, {config.Wavefunction_cutoff}eV, Spin={config.Spin_calc}")
-        parprint(f"Geometry analysis: Cell {cell_lengths}, Spans {spans}")
         parprint(f"Possible vacuum directions (auto heuristic): {is_vacuum}")
         if config.Ground_kpts_density is not None:
             parprint(f"Ground k-point density: {config.Ground_kpts_density} "
@@ -2106,11 +2102,7 @@ class dftsolve:
         # Keep the actual SCF/relax result for downstream energy references.
         self._qe_ground_result = result
 
-        parprint(
-            "Total energy: "
-            f"{result['total_energy_ev']:.8f} eV "
-            f"({result['total_energy_ry']:.8f} Ry)"
-        )
+        parprint(f"Total energy: {result['total_energy_ev']:.8f} eV")
 
         write_cif(
             final_structure_file,
@@ -2175,7 +2167,6 @@ class dftsolve:
                             "Disable Relax_cell, or optimize the structure with PBE "
                             "and use the resulting CIF for this calculation."
                         )
-                        parprint("Exiting...")
                         sys.exit(1)
                 if self.engine.is_hybrid(actual_xc):
                     parprint('Starting Hybrid XC calculations...')
@@ -2659,8 +2650,6 @@ class dftsolve:
             '\n'.join(result_lines) + '\n',
             encoding='utf-8',
         )
-        parprint("Elastic tensor Cij (GPa):")
-        parprint(tensor)
 
         if not stability['tensor_symmetric']:
             parprint(
@@ -2820,7 +2809,6 @@ class dftsolve:
             raise RuntimeError(f"ERROR: Could not compute reference stress: {e}")
         if not np.all(np.isfinite(ref_stress)):
             raise RuntimeError('GPAW elastic reference stress is non-finite.')
-        parprint(f"Reference Stress Tensor (GPa):\n{ref_stress / GPa}")
 
         # --- Define the six independent strain matrices (Voigt components) ---
         strain_matrices = [
@@ -2920,7 +2908,7 @@ class dftsolve:
                             # Force stress calculation.
                             deformed_atoms.calc.calculate(deformed_atoms, properties=['stress'])
                             stress_tensor = deformed_atoms.get_stress(voigt=False)
-                            parprint(f"Mode {mode_label}: Computed stress for strain {eps:.4f} (factor {factor}):\n{stress_tensor}")
+                            parprint(f"Mode {mode_label}: strain {current_eps:.4f} completed")
                             _freeze_elastic_calculator(deformed_atoms, stress_tensor)
                             systems.append(deformed_atoms)
                             success = True
@@ -2934,7 +2922,6 @@ class dftsolve:
             for atoms in systems:
                 atoms.info['nanoworks_elastic_signature'] = cache_signature
             collective_cache_call(_write_elastic_cache, cache_file, systems)
-            parprint(f"Deformed systems saved to cache file: {cache_file}")
 
         expected = len(strain_matrices) * strain_n
         if len(systems) < 0.5 * expected:
@@ -2943,8 +2930,6 @@ class dftsolve:
         # --- Compute the elastic tensor using the deformed systems ---
         _validate_elastic_strain_coverage(bulk_atoms, systems, strain_matrices, strain_names)
         Cij, fit_info = fit_cartesian_elastic_tensor(bulk_atoms, systems)
-        parprint('Elastic tensor fitted in input Cartesian axes; Voigt order xx yy zz yz xz xy.')
-        parprint(f"Cartesian stress-strain fit rank: {fit_info['rank']} of 6")
         Cij_GPa = Cij / GPa
 
         # Convert the elastic tensor for two-dimensional systems when applicable.
@@ -3143,8 +3128,7 @@ class dftsolve:
 
         if self.SOC_calc:
             parprint("Calculating Total DOS with Spin-Orbit Coupling...")
-            if ensure_gpaw_soc_dos_weights(rawdos, len(calc.get_bz_k_points())):
-                parprint('Restored full-BZ SOC DOS weights after MPI eigenvalue collection.')
+            ensure_gpaw_soc_dos_weights(rawdos, len(calc.get_bz_k_points()))
             shifted_energies = np.linspace(self.Energy_min, self.Energy_max, self.DOS_npoints)
             energies = shifted_energies + ef
             dos = np.asarray(rawdos.raw_dos(
@@ -3182,7 +3166,7 @@ class dftsolve:
             # ==========================================
             # SPIN DOWN CALCULATIONS
             # ==========================================
-            parprint("Calculating and saving Raw PDOS for spin down...")
+            parprint("Calculating PDOS (spin down)...")
 
             energies = rawdos.get_energies(npoints=self.DOS_npoints)
             shifted_energies = energies - ef
@@ -3234,14 +3218,12 @@ class dftsolve:
                     for x in zip(shifted_energies, pdoss, pdosp, pdospz, pdospx, pdospy, pdosd, pdosd3z2_r2, pdosdzx, pdosdyz, pdosdx2_y2, pdosdxy, pdosf, dosspdf):
                         print(j + 1, chem_sym[j], *x, sep=" ", file=fd)
 
-            parprint("Saving DOS for spin down...")
             dosweightsdown = rawdos.raw_dos(energies, spin=1, width=dos_settings['width_ev'])
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-DOS-Down.dat', "w") as fd:
                 print("Energy(eV) DOS(states/eV)", file=fd)
                 for x in zip(shifted_energies, dosweightsdown):
                     print(*x, sep=" ", file=fd)
 
-            parprint("Saving PDOS for spin down...")
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-PDOS-Down.dat', "w") as fd:
                 print(table_header('Energy, s-total, p-total, pz, px, py, d-total, d3z2_r2, dzx, dyz, dx2_y2, dxy, f-total, TOTAL'), file=fd)
                 for x in zip(shifted_energies, pdossweightsdown, pdospweightsdown, pdospzweightsdown, pdospxweightsdown, pdospyweightsdown, pdosdweightsdown, pdosd3z2_r2weightsdown, pdosdzxweightsdown, pdosdyzweightsdown, pdosdx2_y2weightsdown, pdosdxyweightsdown, pdosfweightsdown, totaldosweightsdown):
@@ -3250,7 +3232,7 @@ class dftsolve:
             # ==========================================
             # SPIN UP CALCULATIONS
             # ==========================================
-            parprint("Calculating and saving Raw PDOS for spin up...")
+            parprint("Calculating PDOS (spin up)...")
             energies = rawdos.get_energies(npoints=self.DOS_npoints)
             shifted_energies = energies - ef
 
@@ -3301,14 +3283,12 @@ class dftsolve:
                     for x in zip(shifted_energies, pdoss, pdosp, pdospz, pdospx, pdospy, pdosd, pdosd3z2_r2, pdosdzx, pdosdyz, pdosdx2_y2, pdosdxy, pdosf, dosspdf):
                         print(j + 1, chem_sym[j], *x, sep=" ", file=fd)
 
-            parprint("Saving DOS for spin up...")
             dosweightsup = rawdos.raw_dos(energies, spin=0, width=dos_settings['width_ev'])
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-DOS-Up.dat', "w") as fd:
                 print("Energy(eV) DOS(states/eV)", file=fd)
                 for x in zip(shifted_energies, dosweightsup):
                     print(*x, sep=" ", file=fd)
 
-            parprint("Saving PDOS for spin up...")
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-PDOS-Up.dat', "w") as fd:
                 print(table_header('Energy, s-total, p-total, pz, px, py, d-total, d3z2_r2, dzx, dyz, dx2_y2, dxy, f-total, TOTAL'), file=fd)
                 for x in zip(shifted_energies, pdossweightsup, pdospweightsup, pdospzweightsup, pdospxweightsup, pdospyweightsup, pdosdweightsup, pdosd3z2_r2weightsup, pdosdzxweightsup, pdosdyzweightsup, pdosdx2_y2weightsup, pdosdxyweightsup, pdosfweightsup, totaldosweightsup):
@@ -3318,7 +3298,7 @@ class dftsolve:
             # ==========================================
             # NON-SPIN CALCULATIONS
             # ==========================================
-            parprint("Calculating and saving Raw PDOS...")
+            parprint("Calculating PDOS...")
 
             energies = rawdos.get_energies(npoints=self.DOS_npoints)
             shifted_energies = energies - ef
@@ -3373,14 +3353,12 @@ class dftsolve:
                     for x in zip(shifted_energies, pdoss, pdosp, pdospz, pdospx, pdospy, pdosd, pdosd3z2_r2, pdosdzx, pdosdyz, pdosdx2_y2, pdosdxy, pdosf, dosspdf):
                         print(j + 1, chem_sym[j], *x, sep=" ", file=fd)
 
-            parprint("Saving DOS...")
             dosweights = rawdos.raw_dos(energies, spin=None, width=dos_settings['width_ev'])
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-DOS.dat', "w") as fd:
                 print("Energy(eV) DOS(states/eV)", file=fd)
                 for x in zip(shifted_energies, dosweights):
                     print(*x, sep=" ", file=fd)
 
-            parprint("Saving PDOS...")
             with paropen(self.struct+f'-DOS-{self.Engine}-Result-PDOS.dat', "w") as fd:
                 print(table_header('Energy, s-total, p-total, pz, px, py, d-total, d3z2_r2, dzx, dyz, dx2_y2, dxy, f-total, TOTAL'), file=fd)
                 for x in zip(shifted_energies, pdossweights, pdospweights, pdospzweights, pdospxweights, pdospyweights, pdosdweights, pdosd3z2_r2weights, pdosdzxweights, pdosdyzweights, pdosdx2_y2weights, pdosdxyweights, pdosfweights, totaldosweights):
@@ -3846,10 +3824,6 @@ class dftsolve:
                 "QE total DOS calculation finished."
             )
 
-        parprint(
-            "QE DOS data saved to: "
-            f"{dos_workflow['dos_file']}"
-        )
         
         dos_result = self.engine.parse_dos_output(
             dos_workflow['dos_file']
@@ -3912,9 +3886,6 @@ class dftsolve:
                         file=fd,
                     )
 
-            parprint(
-                "Saving spin-resolved DOS..."
-            )
 
         else:
             csv_file = Path(
@@ -3938,9 +3909,6 @@ class dftsolve:
                         file=fd,
                     )
 
-            parprint(
-                "Saving DOS..."
-            )
 
         if world.rank == 0:
             fig, ax = plt.subplots(
@@ -4092,10 +4060,6 @@ class dftsolve:
             "QE projected DOS calculation finished."
         )
 
-        parprint(
-            "QE PDOS summary saved to: "
-            f"{pdos_workflow['pdos_tot_file']}"
-        )
         
         pdos_result = self.engine.aggregate_projwfc_pdos(
             pdos_workflow['pdos_prefix']
@@ -4220,15 +4184,6 @@ class dftsolve:
                 pdos_result,
             )
 
-            parprint(
-                'Saving total-angular-momentum-resolved SOC PDOS...'
-            )
-
-            parprint(
-                'Nanoworks SOC PDOS data saved to: '
-                f'{pdos_csv_file}'
-            )
-
         elif self.Spin_calc:
             pdos_up_file = Path(
                 self.struct
@@ -4250,20 +4205,6 @@ class dftsolve:
                 pdos_result['spin_down'],
             )
 
-            parprint(
-                "Saving spin-resolved PDOS..."
-            )
-
-            parprint(
-                "Nanoworks spin-up PDOS data saved to: "
-                f"{pdos_up_file}"
-            )
-
-            parprint(
-                "Nanoworks spin-down PDOS data saved to: "
-                f"{pdos_down_file}"
-            )
-
         else:
             pdos_csv_file = Path(
                 self.struct
@@ -4275,14 +4216,7 @@ class dftsolve:
                 pdos_result,
             )
 
-            parprint(
-                "Saving PDOS..."
-            )
 
-            parprint(
-                "Nanoworks PDOS data saved to: "
-                f"{pdos_csv_file}"
-            )
         
         time22 = time.time()
 
@@ -4654,15 +4588,6 @@ class dftsolve:
                 f"{projection_count} selection(s)."
             )
 
-            parprint(
-                "QE band projection data prefix: "
-                f"{projection_prefix}"
-            )
-
-        parprint(
-            "QE band calculation finished."
-        )
-
         parprint(
             "QE band k-points: "
             f"{bands['nkpoints']}"
@@ -4782,15 +4707,7 @@ class dftsolve:
                         file=fd,
                     )
 
-            parprint(
-                "QE band data saved to: "
-                f"{band_file}"
-            )
 
-            parprint(
-                "QE XYYY band data saved to: "
-                f"{xyyy_file}"
-            )
 
         time32 = time.time()
 
@@ -4947,10 +4864,6 @@ class dftsolve:
                 fig
             )
 
-            parprint(
-                "QE band graph saved to: "
-                f"{graph_file}"
-            )
 
         if self.Projected_band_plot:
             parprint(
@@ -5058,7 +4971,6 @@ class dftsolve:
                 eigenvalues=eigenvalues,
                 projection_data=projection_data,
             )
-            parprint(f'QE projected-band DAT saved to: {projection_csv}')
 
             expected_shape = (
                 band_data['nkpoints'],
@@ -5233,10 +5145,6 @@ class dftsolve:
                 fig
             )
 
-            parprint(
-                "QE projected-band graph saved to: "
-                f"{graph_file}"
-            )
 
     def _bandcalc_gpaw(self):
         """Calculate and export GPAW band energies along the specified k-point path."""
@@ -5663,12 +5571,6 @@ class dftsolve:
                 label
             ] = workflow
 
-            parprint(
-                "QE "
-                + job['description']
-                + " written to: "
-                + str(cube_file)
-            )
 
         return outputs
 
@@ -6081,15 +5983,6 @@ class dftsolve:
                     thermal_data=thermal_data,
                 )
             )
-            parprint(
-                "QE phonon thermal properties written to: "
-                + str(thermal_data_file)
-            )
-            parprint(
-                "QE positive-frequency mode weight used for "
-                "thermal integration: "
-                f"{thermal_data['integrated_mode_weight']:.8f}"
-            )
 
             if thermal_data['excluded_mode_weight'] > 1.0e-8:
                 parprint(
@@ -6471,13 +6364,6 @@ class dftsolve:
             ),
         )
 
-        for direction, table_file in table_files.items():
-            parprint(
-                "QE optical "
-                + direction
-                + "-direction data saved to: "
-                + str(table_file)
-            )
 
         figure_files = {}
 
@@ -6499,10 +6385,6 @@ class dftsolve:
                     f"QE RPA ({direction})",
                 )
                 figure_files[direction] = figure_prefix
-                parprint(
-                    "QE optical figures saved with prefix: "
-                    + figure_prefix
-                )
 
         time62 = time.time()
 
@@ -6549,7 +6431,7 @@ class dftsolve:
             response_blocks = resolve_gpaw_optical_blocks(self.Opt_nblocks, world.size)
 
         if self.Mode == 'PW':
-            parprint("Starting optical calculation...")
+            parprint(f"Starting GPAW {self.Opt_calc_type} optical calculation...")
             try:
                 hybrid = self.engine.is_hybrid(self.XC_calc)
                 
@@ -6608,7 +6490,6 @@ class dftsolve:
             if self.Opt_calc_type == 'BSE':
                 from gpaw.response.bse import BSE
                 
-                parprint('Starting BSE calculations')
                 bse = BSE(calc= self.struct+'-OPTICAL-GPAW-Result-State.gpw', ecut=self.Opt_cut_of_energy,
                              valence_bands=self.Opt_BSE_valence,
                              conduction_bands=self.Opt_BSE_conduction,
@@ -6617,14 +6498,12 @@ class dftsolve:
                              mode='BSE',
                              integrate_gamma='sphere', txt=self.struct+'-OPTICAL-GPAW-Log-Calculation-BSE.txt')
 
-                parprint("Starting dielectric function calculation...")
                 bse.get_dielectric_function(filename=self.struct+'-OPTICAL-GPAW-Result-Calculation-BSE_dielec.csv',
                                             eta=self.Opt_eta, w_w=np.linspace(self.Opt_min_en, self.Opt_max_en, self.Opt_num_of_data),
                                             write_eig=self.struct+'-OPTICAL-GPAW-Result-Calculation-BSE_eig.dat')
                 table_files = self._export_gpaw_optical_tables()
 
             elif self.Opt_calc_type == 'RPA':
-                parprint('Starting RPA calculations')
                 from gpaw.response.df import DielectricFunction
                 df = DielectricFunction(calc=self.struct+'-OPTICAL-GPAW-Result-State.gpw',
                                         frequencies={'type': 'nonlinear', 'domega0': self.Opt_domega0, 'omega2': self.Opt_omega2},
@@ -6633,7 +6512,6 @@ class dftsolve:
                                         ecut=self.Opt_cut_of_energy, txt=self.struct+'-OPTICAL-GPAW-Log-Calculation-RPA.txt')
                 # Writing to files as: omega, nlfc.real, nlfc.imag, lfc.real, lfc.imag
                 # Here lfc is local field correction
-                parprint("Starting dielectric function calculation...")
                 df.get_dielectric_function(direction='x', filename=self.struct+'-OPTICAL-GPAW-Result-Calculation-RPA_dielec_xdirection.csv')
                 df.get_dielectric_function(direction='y', filename=self.struct+'-OPTICAL-GPAW-Result-Calculation-RPA_dielec_ydirection.csv')
                 df.get_dielectric_function(direction='z', filename=self.struct+'-OPTICAL-GPAW-Result-Calculation-RPA_dielec_zdirection.csv')
@@ -6795,8 +6673,6 @@ def reconstruct_full_tensor(independent, atoms):
       - 21 independent constants: assumed triclinic; these are
         taken as the lower triangular elements (in order) and then mirrored.
     """
-    symbol = _spacegroup_label(atoms, symprec=1e-2)
-    parprint(f"[DEBUG] Reconstructing tensor from {independent.size} independent constants; spacegroup: {symbol}")
     if independent.size == 3:
         # Cubic symmetry has equal yz, xz and xy shear stiffnesses.
         C11, C12, C44 = independent
@@ -7007,11 +6883,9 @@ def publish_dft_citations(directory, components, stages, engine):
     if not components:
         return
     try:
-        path = append_citations(directory, f'dftsolve ({engine})', stages, components)
+        append_citations(directory, f'dftsolve ({engine})', stages, components)
     except (OSError, ValueError) as exc:
         print(f'WARNING: Could not write calculation citations: {exc}', file=sys.stderr)
-    else:
-        print(f'Please cite the scientific components used: {path}')
 
 
 def run_gpaw_stage_processes(
@@ -7115,6 +6989,13 @@ def run_calculation_stages(
             release_stage_resources(
                 solver
             )
+        if stage in ('dos', 'band', 'density', 'optical'):
+            parprint({
+                'dos': 'DOS calculation finished.',
+                'band': 'Band structure calculation finished.',
+                'density': 'Density calculation finished.',
+                'optical': 'Optical calculation finished.',
+            }[stage])
         if on_completed is not None:
             on_completed(stage)
 
@@ -9527,7 +9408,7 @@ def main():
         parallel_cores = world.size
 
     if cli_overrides and not args.check and not args.dry_run:
-        parprint('Command-line overrides: ' + json.dumps(cli_overrides, sort_keys=True))
+        parprint("Command-line overrides: " + ", ".join(f"{key}={value}" for key, value in sorted(cli_overrides.items())))
         if world.rank == 0:
             Path(struct + f'-CONFIG-{config.Engine}-Input-Overrides.json').write_text(
                 json.dumps(cli_overrides, indent=2, sort_keys=True) + '\n',
@@ -9663,11 +9544,14 @@ def main():
             "GPAW optical calculation will run in a fresh process "
             "after the electronic stages to release memory."
         )
-        return run_gpaw_stage_processes(
+        status = run_gpaw_stage_processes(
             REQUESTED_PARALLEL,
             FILTERED_ARGS,
             citation_directory=Path(struct).parent,
         )
+        if status == 0:
+            parprint(f'Results: {Path(struct).parent}')
+        return status
 
     # Parallel execution is backend-specific.
     #
@@ -9758,6 +9642,8 @@ def main():
             config.Engine,
         )
 
+    if gpaw_stage_group is None:
+        parprint(f'Results: {Path(struct).parent}')
     return 0
 
 if __name__ == "__main__":

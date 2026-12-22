@@ -39,7 +39,7 @@ def test_ml_citations(tmp_path, model, doi, capsys):
     history = (tmp_path / 'Citations.md').read_text(encoding='utf-8')
     assert history.count(doi) == 2
     assert history.count('10.1088/1361-648X/aa680e') == 2
-    assert capsys.readouterr().out.count('Please cite') == 2
+    assert 'Please cite' not in capsys.readouterr().out
 
 
 def test_simulation_citation_error_is_nonfatal(tmp_path, capsys):

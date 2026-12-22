@@ -201,8 +201,8 @@ one calculation stage or convergence point has completed. Each section
 identifies the solver, engine and completed work and lists the relevant
 publications with DOI links. Convergence entries include completed point
 counts for each sweep. Partially failed workflows list completed work
-only. Electronic and optical GPAW processes contribute to one section
-and one citation message.
+only. Electronic and optical GPAW processes contribute to one section.
+Successful citation updates are silent; write failures still produce a warning.
 
 Previous sections are retained without comparison or deduplication across
 runs. Within a section, each reference appears once. Existing BibTeX

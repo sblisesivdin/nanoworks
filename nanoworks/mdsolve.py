@@ -43,7 +43,6 @@ from ase.io import read, write
 from ase.parallel import parprint, world
 from nanoworks.citations import md_citation_components, publish_simulation_citations
 from ase.io.cif import write_cif
-from ase.spacegroup.symmetrize import check_symmetry
 from asap3 import Atoms, units
 from asap3.md.langevin import Langevin
 from ase.calculators.kim import KIM
@@ -1598,12 +1597,18 @@ def _execute_lammps(input_file, struct_prefix):
     )
 
     if result.stdout:
-        print(result.stdout, end='')
+        if result.returncode != 0 or not Path(log_file).is_file():
+            print(result.stdout, end='')
+        else:
+            # LAMMPS retains the full thermodynamic output in its log.
+            # Keep diagnostics visible even on successful runs.
+            for line in result.stdout.splitlines():
+                if any(label in line.lower() for label in ('warning', 'error', 'dangerous builds')):
+                    print(line)
+    if result.stderr:
+        print(result.stderr, file=sys.stderr, end='')
 
     if result.returncode != 0:
-        if result.stderr:
-            print(result.stderr, file=sys.stderr, end='')
-
         raise RuntimeError(
             f'LAMMPS calculation failed with return code '
             f'{result.returncode}. See {log_file}'
@@ -2778,24 +2783,13 @@ def _run_md_engine(
             md_steps_per_cycle=md_steps_per_cycle,
         )
 
-        if data_file is not None:
-            print(
-                f'LAMMPS data file written: {data_file}'
-            )
-        else:
-            print(
-                'LAMMPS restart file will provide '
-                'the simulation state.'
-            )
-
-        print(f'LAMMPS input file written: {input_file}')
+        if data_file is None:
+            print('Using LAMMPS restart state.')
 
         log_file = _execute_lammps(
             input_file=input_file,
             struct_prefix=struct_prefix,
         )
-
-        print(f'LAMMPS log file written: {log_file}')
 
         _update_atoms_from_lammps_dump(
             atoms=atoms,
@@ -2803,30 +2797,22 @@ def _run_md_engine(
             species=species,
         )
 
-        trajectory_file = _write_lammps_trajectory(
+        _write_lammps_trajectory(
             struct_prefix=struct_prefix,
             species=species,
         )
 
-        print(
-            f'LAMMPS trajectory file written: '
-            f'{trajectory_file}'
-        )
-
         if msd_calc:
-            msd_csv, msd_records = (
+            _, msd_records = (
                 _write_lammps_msd_csv(
                     struct_prefix=struct_prefix,
                     timestep_profile=timestep_profile,
                     md_steps_per_cycle=md_steps_per_cycle,
                 )
             )
-            print(
-                f'LAMMPS MSD file written: {msd_csv}'
-            )
 
             if diffusion_calc:
-                diffusion_csv = (
+                _ = (
                     _write_diffusion_summary(
                         struct_prefix=struct_prefix,
                         msd_records=msd_records,
@@ -2838,14 +2824,10 @@ def _run_md_engine(
                         ),
                     )
                 )
-                print(
-                    'Diffusion summary written: '
-                    f'{diffusion_csv}'
-                )
 
         if msd_species:
             (
-                species_msd_csv,
+                _,
                 species_msd_records,
             ) = _write_lammps_species_msd_csv(
                 struct_prefix=struct_prefix,
@@ -2853,13 +2835,9 @@ def _run_md_engine(
                 timestep_profile=timestep_profile,
                 md_steps_per_cycle=md_steps_per_cycle,
             )
-            print(
-                'Species MSD file written: '
-                f'{species_msd_csv}'
-            )
 
             if diffusion_calc:
-                species_diffusion_csv = (
+                _ = (
                     _write_species_diffusion_summary(
                         struct_prefix=struct_prefix,
                         species_msd_records=(
@@ -2873,34 +2851,24 @@ def _run_md_engine(
                         ),
                     )
                 )
-                print(
-                    'Species diffusion summary written: '
-                    f'{species_diffusion_csv}'
-                )
 
         if rdf_calc:
-            rdf_csv = _write_lammps_rdf_csv(
+            _write_lammps_rdf_csv(
                 struct_prefix=struct_prefix,
                 rdf_pairs=rdf_pairs,
             )
-            print(
-                f'LAMMPS RDF file written: {rdf_csv}'
-            )
 
         if vacf_calc:
-            vacf_csv, vacf_records = (
+            _, vacf_records = (
                 _write_lammps_vacf_csv(
                     struct_prefix=struct_prefix,
                     timestep_profile=timestep_profile,
                     md_steps_per_cycle=md_steps_per_cycle,
                 )
             )
-            print(
-                f'LAMMPS VACF file written: {vacf_csv}'
-            )
 
             if vacf_diffusion_calc:
-                vacf_diffusion_csv = (
+                _ = (
                     _write_vacf_diffusion_summary(
                         struct_prefix=struct_prefix,
                         vacf_records=vacf_records,
@@ -2908,10 +2876,6 @@ def _run_md_engine(
                             vacf_diffusion_dimensions
                         ),
                     )
-                )
-                print(
-                    'VACF diffusion summary written: '
-                    f'{vacf_diffusion_csv}'
                 )
 
         energy_records = _parse_lammps_thermo(
@@ -3300,25 +3264,7 @@ def main():
 
     struct_name = Path(inFile).stem
     bulk_configuration = read(inFile, index='-1')
-    print("Number of atoms imported from CIF file:"+str(bulk_configuration.get_global_number_of_atoms()))
-    try:
-        symmetry = check_symmetry(
-            bulk_configuration,
-            symprec=1e-2,
-            verbose=False,
-        )
-
-        print(
-            "Spacegroup of CIF file (ASE):",
-            f"{symmetry.international} "
-            f"(No. {symmetry.number})",
-        )
-
-    except Exception as exc:
-        print(
-            f"Could not determine spacegroup: {exc}"
-        )
-
+    print(f"Atoms: {bulk_configuration.get_global_number_of_atoms()}")
     base_directory = config_dir if configpath else Path.cwd()
 
     if Outdirname != '':
@@ -3776,6 +3722,7 @@ def main():
             [f'{Ensemble} MD ({len(combinations)} runs)'],
             md_citation_components(Engine, Potential_style),
         )
+        print(f'Results: {structpath}')
 
 if __name__ == "__main__":
     main()

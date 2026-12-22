@@ -358,7 +358,7 @@ def run_force_plan(plan, parallel_cores=1):
         for job in plan['jobs']:
             binary = _validate_execution_binary(plan)
             if _cached_force(job, binary_identity=binary) is not None:
-                print(f"Reading cached QE forces: {job['cache_file']}")
+                print(f"Reading cached QE forces: {job['id']}")
                 continue
             print(f"Computing QE forces: {job['id']}")
             force = qe.run_pw_forces(job['input_file'], job['output_file'], job['input_text'],

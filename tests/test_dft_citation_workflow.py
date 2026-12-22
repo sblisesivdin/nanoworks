@@ -58,6 +58,14 @@ def test_no_citation_for_empty_components(tmp_path):
     write.assert_not_called()
 
 
+def test_successful_dft_citation_write_is_silent(tmp_path, capsys):
+    dftsolve.publish_dft_citations(tmp_path, ('qe',), ('ground',), 'QE')
+    assert (tmp_path / 'Citations.md').is_file()
+    output = capsys.readouterr()
+    assert output.out == ''
+    assert output.err == ''
+
+
 def test_citation_io_failure_does_not_fail_calculation(tmp_path, capsys):
     with patch.object(dftsolve, 'append_citations', side_effect=OSError('disk full')):
         dftsolve.publish_dft_citations(tmp_path, ('qe',), ('ground',), 'QE')

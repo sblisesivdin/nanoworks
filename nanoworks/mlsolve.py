@@ -119,7 +119,6 @@ def config_from_file(inputfile, geometryfile):
     else:
         struct = Path(geometryfile).stem
         config.bulk_configuration = read(geometryfile, index='-1')
-        print("Number of atoms imported from CIF file:"+str(config.bulk_configuration.get_global_number_of_atoms()))
 
     # Output directory
     if config.Outdirname != '':
@@ -303,20 +302,11 @@ def main():
         except ValueError as exc:
             parser.error(str(exc))
     
-    print("=========================================================")
-    print(f"  MLSolve - {time.ctime()}")
-    print("=========================================================")
-    print(f"  Geometry File   : {args.geometry}")
-    print(f"  Model           : {config.model.upper()}")
-    print(f"  Task            : {config.task}")
-    print(f"  Device          : {config.device}")
-    print("=========================================================\n")
 
     # Report the loaded structure.
     atoms = config.bulk_configuration
-    print(f"Structure Loaded: {atoms.get_chemical_formula()}")
-    print(f"Number of Atoms: {len(atoms)}")
-    print(f"Cell           : {atoms.cell.cellpar().round(3)}\n")
+    print(f'{atoms.get_chemical_formula()} | Atoms: {len(atoms)} | '
+          f'{config.model.upper()} | {config.task} | Device: {config.device}')
 
 
     # Attach the calculator.
@@ -355,21 +345,13 @@ def main():
             print(f"Potential Energy : {pe:.6f} eV")
             print(f"Max Force        : {fmax:.6f} eV/Å")
             
-            # CHGNet-specific output (magnetic moments)
-            if config.model == 'chgnet':
-                try:
-                    mag = atoms.get_magnetic_moments()
-                    print(f"Magnetic Moments (first 5 atoms): {mag[:5]}...")
-                except Exception as e:
-                    print(f"Warning: Could not retrieve magnetic moments: {e}")
         except (Exception, SystemExit) as e:
             print(f"Calculation Error: {e}", file=sys.stderr)
             exit_code = 1
 
         if world.rank == 0:
             try:
-                result_path = write_static_result(config, struct, len(atoms), pe, fmax, exit_code)
-                print(f"Static result    : {result_path}")
+                write_static_result(config, struct, len(atoms), pe, fmax, exit_code)
             except (OSError, ValueError) as exc:
                 print(f"Could not write static result: {exc}", file=sys.stderr)
                 exit_code = 1
@@ -401,7 +383,8 @@ def main():
             print(f"Final Energy : {atoms.get_potential_energy():.6f} eV")
             print(f"Final Cell   : {atoms.cell.cellpar().round(3)}")
             print(f"Output       : {config.out_file}")
-            print(f"Trajectory   : {config.trajectory}")
+            if config.trajectory and Path(config.trajectory).parent != Path(config.out_file).parent:
+                print(f"Trajectory   : {config.trajectory}")
             
         except Exception as e:
             exit_code = 1
@@ -422,7 +405,10 @@ def main():
 
     elapsed = time.time() - t0
     print(f"\nTotal Time: {elapsed:.2f} seconds")
-    print(f"Exit status: {exit_code}")
+    if exit_code != 0:
+        print(f"Exit status: {exit_code}")
+    elif world.rank == 0:
+        print(f"Results: {Path(config.out_file).parent}")
     return exit_code
 
 

@@ -233,8 +233,6 @@ def publish_simulation_citations(directory, workflow, calculations, components):
     import sys
 
     try:
-        path = append_citations(directory, workflow, calculations, components)
+        append_citations(directory, workflow, calculations, components)
     except (OSError, ValueError) as exc:
         print(f'WARNING: Could not write calculation citations: {exc}', file=sys.stderr)
-    else:
-        print(f'Please cite the scientific components used: {path}')

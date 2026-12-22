@@ -181,8 +181,7 @@ def restart_gpaw_with_mpi(parallel_cores, args):
     print(
         'Restarting GPAW convergence with '
         + str(parallel_cores)
-        + ' processes: '
-        + ' '.join(command)
+        + ' processes.'
     )
     sys.stdout.flush()
     os.execvpe(command[0], command, child_environment)
@@ -836,7 +835,7 @@ def execute_with_citations(config, plan, rank):
     finally:
         if rank == 0 and completed:
             try:
-                path = append_citations(
+                append_citations(
                     _resolve_workdir(config, plan),
                     f'dftconverge ({plan.engine})',
                     [f'{task} ({count} points)' for task, count in completed.items()],
@@ -844,8 +843,6 @@ def execute_with_citations(config, plan, rank):
                 )
             except (OSError, ValueError) as exc:
                 print(f'WARNING: Could not write calculation citations: {exc}', file=sys.stderr)
-            else:
-                print(f'Please cite the scientific components used: {path}')
 
 
 
@@ -1750,15 +1747,6 @@ def format_convergence_result(plan, result, artifacts=None):
     ]
 
     if result.cutoff is not None:
-        lines.append('Cutoff points:')
-        lines.extend(
-            '  {0:g} eV: {1:.12g} eV ({2:.12g} eV/atom)'.format(
-                point.cutoff_ev,
-                point.total_energy_ev,
-                point.energy_ev_per_atom,
-            )
-            for point in result.cutoff.points
-        )
         if result.cutoff.selection is None:
             lines.append('Selected cutoff: none (tolerance not reached)')
         else:
@@ -1769,20 +1757,6 @@ def format_convergence_result(plan, result, artifacts=None):
             )
 
     if result.kpoints is not None:
-        lines.append('K-point points:')
-        for point in result.kpoints.points:
-            if isinstance(point.value, tuple):
-                label = 'x'.join(str(value) for value in point.value)
-            else:
-                label = '{:g} density'.format(point.value)
-            lines.append(
-                '  {0}: {1:.12g} eV ({2:.12g} eV/atom)'.format(
-                    label,
-                    point.total_energy_ev,
-                    point.energy_ev_per_atom,
-                )
-            )
-
         if result.kpoints.selection is None:
             lines.append('Selected k-points: none (tolerance not reached)')
         else:
@@ -1794,15 +1768,6 @@ def format_convergence_result(plan, result, artifacts=None):
             lines.append('Selected k-points: ' + selected)
 
     if result.lattice is not None:
-        lines.append('Lattice-scale points:')
-        lines.extend(
-            '  {0:g}: {1:.12g} eV ({2:.12g} eV/atom)'.format(
-                point.scale,
-                point.total_energy_ev,
-                point.energy_ev_per_atom,
-            )
-            for point in result.lattice.points
-        )
         if result.lattice.selection is None:
             lines.append(
                 'Selected lattice scale: none '
@@ -1825,11 +1790,7 @@ def format_convergence_result(plan, result, artifacts=None):
             )
 
     if artifacts:
-        lines.append('Artifacts:')
-        lines.extend(
-            '  {0}: {1}'.format(name, path)
-            for name, path in artifacts.items()
-        )
+        lines.append('Results: ' + str(Path(artifacts['summary']).parent))
 
     return '\n'.join(lines)
 

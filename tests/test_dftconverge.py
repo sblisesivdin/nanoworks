@@ -1061,6 +1061,8 @@ class TestDFTConvergeCLI(unittest.TestCase):
         self.assertEqual(result, 0)
         execute.assert_called_once()
         self.assertIn('Selected cutoff: 400 eV', output.getvalue())
+        self.assertIn('Results: ', output.getvalue())
+        self.assertNotIn('Cutoff points:', output.getvalue())
 
 
 if __name__ == '__main__':
