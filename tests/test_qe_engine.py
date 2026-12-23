@@ -612,6 +612,7 @@ class TestQEEngine(unittest.TestCase):
 
         self.assertEqual(settings['calculation'], 'scf')
         self.assertEqual(settings['prefix'], 'nanoworks')
+        self.assertEqual(settings['disk_io'], 'medium')
         self.assertNotIn('pseudo_dir', settings)
         self.assertNotIn('outdir', settings)
 
@@ -1071,10 +1072,16 @@ class TestQEEngine(unittest.TestCase):
                 smearing='gaussian',
             )
 
-    def test_electrons_settings_can_use_qe_defaults(self):
+    def test_electrons_settings_bound_workspaces_without_tightening_convergence(self):
         settings = build_electrons_settings()
 
-        self.assertEqual(settings, {})
+        self.assertEqual(settings, {'mixing_ndim': 4, 'diago_david_ndim': 2})
+
+    def test_memory_defaults_preserve_explicit_conjugate_gradient_solver(self):
+        settings = build_electrons_settings(diagonalization='cg', conv_thr=1e-8)
+        self.assertEqual(settings, {
+            'mixing_ndim': 4, 'diagonalization': 'cg', 'conv_thr': 1e-8,
+        })
 
     def test_electrons_settings_explicit_values(self):
         settings = build_electrons_settings(

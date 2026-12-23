@@ -115,6 +115,15 @@ the number of processes requested by the ``-p`` argument.
 The GPAW restart message indicates the transition to MPI, not a resumed
 calculation. The initial structure summary is shown only once per invocation.
 
+QE inputs use ``disk_io='medium'`` to keep multi-k-point wavefunctions on
+disk during the calculation, ``mixing_ndim=4`` for the density history, and
+``diago_david_ndim=2`` for Davidson diagonalization. These internal execution
+choices require no Nanoworks keywords. They reduce memory workspaces at the
+cost of more disk access and potentially different iteration counts. Final
+saved states remain available to later stages. They do not set a RAM limit
+or guarantee that a calculation fits in memory. Cutoffs, sampling, band
+counts and requested convergence thresholds are retained.
+
 GPAW currently provides the complete Nanoworks DFT workflow. Native QE
 support includes PBE plane-wave ground-state calculations, atomic and
 variable-cell geometry optimization, DFT+U, spin-resolved DOS/PDOS and band

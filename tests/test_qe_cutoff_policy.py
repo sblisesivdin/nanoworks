@@ -104,6 +104,10 @@ class TestQECutoffPolicy(unittest.TestCase):
                 )
                 self.assertIn('ecutrho = 500', text)
                 self.assertIn('ratio=10 (automatic UPF policy)', text)
+                self.assertIn("disk_io = 'medium'", text)
+                self.assertIn('mixing_ndim = 4', text)
+                self.assertIn('diago_david_ndim = 2', text)
+                self.assertNotIn('conv_thr =', text)
 
     def test_preflight_and_dry_run_agree_and_preserve_config(self):
         from nanoworks.dftsolve import DFTConfig, check_dft_configuration, prepare_qe_dry_run

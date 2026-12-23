@@ -98,6 +98,8 @@ def build_control_settings(
     settings = {
         'calculation': calculation,
         'prefix': str(prefix),
+        # Spill multi-k-point wavefunctions to disk and retain the saved state.
+        'disk_io': 'medium',
     }
 
     if calculation == 'bands':
@@ -1379,7 +1381,8 @@ def build_electrons_settings(
     diagonalization=None,
 ):
     """Build the QE &ELECTRONS namelist settings."""
-    settings = {}
+    # Bound the charge-history and Davidson workspaces for desktop runs.
+    settings = {'mixing_ndim': 4}
 
     if conv_thr is not None:
         conv_thr = float(conv_thr)
@@ -1425,6 +1428,9 @@ def build_electrons_settings(
             )
 
         settings['diagonalization'] = diagonalization
+
+    if diagonalization in (None, 'david'):
+        settings['diago_david_ndim'] = 2
 
     return settings
 
