@@ -17,6 +17,7 @@ from ase.calculators.calculator import kptdensity2monkhorstpack
 from ase.io import write
 
 from nanoworks.dftsolve import build_auto_input_lines, struct_from_auto, struct_from_file
+from nanoworks.cutoffs import EV_PER_RYDBERG
 
 
 class TestAutoInputs(unittest.TestCase):
@@ -80,6 +81,91 @@ class TestAutoInputs(unittest.TestCase):
                                      report_structure=False)
         self.assertEqual(build_auto_input_lines(config), build_auto_input_lines(loaded))
         self.assertTrue(loaded.Ground_calc and loaded.DOS_calc and loaded.Band_calc)
+
+    def test_qe_auto_uses_selected_upf_hints_and_pins_cutoff_in_saved_input(self):
+        import math
+
+        (self.root / 'Si.upf').write_text(
+            '<PP_HEADER pseudo_type="NC" wfc_cutoff="20"/>', encoding='utf-8')
+        (self.root / 'unused.upf').write_text(
+            '<PP_HEADER pseudo_type="NC" wfc_cutoff="200"/>', encoding='utf-8')
+        resources = (self.root, {'Si': 'Si.upf', 'He': 'unused.upf'})
+        with patch('nanoworks.dftsolve.resolve_qe_pseudo_configuration',
+                   return_value=resources):
+            geometry, path, config = self.generate(bulk('Si', 'diamond', a=5.43),
+                                                  overrides={'Engine': 'QE'})
+        self.assertEqual(config.Wavefunction_cutoff, math.ceil(20 * EV_PER_RYDBERG))
+        self.assertEqual(path.read_text().count('Wavefunction_cutoff ='), 1)
+        _, reloaded = struct_from_file(path, geometry, create_output=False,
+                                      report_structure=False)
+        self.assertEqual(reloaded.Wavefunction_cutoff, config.Wavefunction_cutoff)
+
+    def test_qe_auto_does_not_resolve_resources_for_an_explicit_cutoff(self):
+        with patch('nanoworks.dftsolve.resolve_qe_pseudo_configuration') as resources:
+            _, _, config = self.generate(bulk('Si', 'diamond', a=5.43),
+                                        overrides={'Engine': 'QE', 'Wavefunction_cutoff': 340})
+        resources.assert_not_called()
+        self.assertEqual(config.Wavefunction_cutoff, 340)
+
+    def test_missing_managed_qe_resources_keep_the_existing_auto_start(self):
+        with patch('nanoworks.dftsolve.resolve_qe_pseudo_configuration',
+                   side_effect=FileNotFoundError('not installed')):
+            _, _, config = self.generate(bulk('Si', 'diamond', a=5.43),
+                                        overrides={'Engine': 'QE'})
+        self.assertEqual(config.Wavefunction_cutoff, 450)
+
+    def test_paw_without_cutoff_hints_keeps_its_family_and_starting_value(self):
+        (self.root / 'Si.upf').write_text(
+            '<PP_HEADER pseudo_type="PAW" is_ultrasoft="T" is_paw="T"/>',
+            encoding='utf-8')
+        with patch('nanoworks.dftsolve.resolve_qe_pseudo_configuration',
+                   return_value=(self.root, {'Si': 'Si.upf'})) as resources:
+            _, path, config = self.generate(bulk('Si', 'diamond', a=5.43),
+                                            overrides={'Engine': 'QE', 'Pseudo_family': 'jth'})
+        self.assertEqual(resources.call_args.args[0].Pseudo_family, 'jth')
+        self.assertEqual(config.Pseudo_family, 'jth')
+        self.assertEqual(config.Wavefunction_cutoff, 450)
+        self.assertIn("Pseudo_family = 'jth'", path.read_text())
+
+    def test_gpaw_auto_does_not_read_qe_datasets(self):
+        with patch('nanoworks.dftsolve.resolve_qe_pseudo_configuration') as resources:
+            _, _, config = self.generate(bulk('Si', 'diamond', a=5.43))
+        resources.assert_not_called()
+        self.assertEqual(config.Wavefunction_cutoff, 450)
+
+    def test_qe_auto_revalidates_hybrid_controls_after_selecting_cutoff(self):
+        (self.root / 'Si.upf').write_text(
+            '<PP_HEADER pseudo_type="NC" wfc_cutoff="50"/>', encoding='utf-8')
+        with patch('nanoworks.dftsolve.resolve_qe_pseudo_configuration',
+                   return_value=(self.root, {'Si': 'Si.upf'})), \
+                self.assertRaisesRegex(ValueError, 'EXX_cutoff'):
+            self.generate(bulk('Si', 'diamond', a=5.43), overrides={
+                'Engine': 'QE', 'XC_calc': 'HSE06', 'EXX_cutoff': 600,
+            })
+
+    def test_qe_auto_validates_exchange_against_selected_basis_not_fallback(self):
+        (self.root / 'Si.upf').write_text(
+            '<PP_HEADER pseudo_type="NC" wfc_cutoff="20"/>', encoding='utf-8')
+        with patch('nanoworks.dftsolve.resolve_qe_pseudo_configuration',
+                   return_value=(self.root, {'Si': 'Si.upf'})):
+            _, _, config = self.generate(bulk('Si', 'diamond', a=5.43), overrides={
+                'Engine': 'QE', 'XC_calc': 'HSE06', 'EXX_cutoff': 400,
+            })
+        self.assertLess(config.Wavefunction_cutoff, config.EXX_cutoff)
+        self.assertEqual(config.EXX_cutoff, 400)
+
+    def test_qe_auto_reports_missing_species_without_writing_an_input(self):
+        with patch('nanoworks.dftsolve.resolve_qe_pseudo_configuration',
+                   return_value=(self.root, {})), \
+                self.assertRaisesRegex(ValueError, 'Missing pseudopotential mapping for: Si'):
+            self.generate(bulk('Si', 'diamond', a=5.43), overrides={'Engine': 'QE'})
+        self.assertFalse(list(self.root.rglob('*Input-Auto.py')))
+
+    def test_auto_writer_keeps_a_resolved_cutoff_even_when_equal_to_default(self):
+        from nanoworks.dftsolve import DFTConfig
+
+        lines = build_auto_input_lines(DFTConfig(Engine='QE', Wavefunction_cutoff=340))
+        self.assertEqual(sum(line.startswith('Wavefunction_cutoff =') for line in lines), 1)
 
     def test_explicit_default_overrides_are_retained_once_and_arrays_are_literals(self):
         overrides = {'Engine': 'QE', 'DOS_calc': False, 'Gamma': True,

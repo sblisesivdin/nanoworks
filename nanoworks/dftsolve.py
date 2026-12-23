@@ -284,7 +284,10 @@ from nanoworks.scf import (
     validate_scf_settings,
 )
 from nanoworks.hubbard import normalize_hubbard_u
-from nanoworks.cutoffs import validate_cutoff_settings, resolve_qe_cutoff_settings
+from nanoworks.cutoffs import (
+    validate_cutoff_settings, resolve_qe_cutoff_settings,
+    suggest_qe_wavefunction_cutoff,
+)
 from nanoworks.electrostatics import (
     resolve_qe_electrostatic_settings,
     validate_electrostatic_settings,
@@ -1126,7 +1129,7 @@ def build_auto_input_lines(config, overrides=None):
             continue
         value = literal(getattr(config, name))
         default = literal(getattr(defaults, name))
-        if name in explicit or value != default:
+        if name == 'Wavefunction_cutoff' or name in explicit or value != default:
             lines.append(f'{name} = {value!r}')
     lines.extend(['', '# Supply the geometry with dftsolve -g <structure.cif>.'])
     return lines
@@ -1199,7 +1202,32 @@ def struct_from_auto(
     config.bulk_configuration = atoms
     config_values = vars(config).copy()
     config_values.update(overrides or {})
-    config = DFTConfig(**config_values)
+    auto_cutoff = (
+        normalize_engine_name(config_values.get('Engine', 'GPAW')) == 'QE'
+        and 'Wavefunction_cutoff' not in (overrides or {})
+    )
+    initial_values = dict(config_values)
+    if auto_cutoff:
+        # Validate a reduced exchange cutoff against the final starting basis.
+        initial_values.pop('EXX_cutoff', None)
+    config = DFTConfig(**initial_values)
+    if auto_cutoff:
+        try:
+            pseudo_dir, pseudopotentials = resolve_qe_pseudo_configuration(config, atoms)
+        except FileNotFoundError:
+            # Input generation remains possible before managed datasets are installed.
+            pass
+        else:
+            missing = symbols.difference(pseudopotentials)
+            if missing:
+                raise ValueError(
+                    'Missing pseudopotential mapping for: ' + ', '.join(sorted(missing))
+                )
+            selected = {symbol: pseudopotentials[symbol] for symbol in symbols}
+            config_values['Wavefunction_cutoff'] = suggest_qe_wavefunction_cutoff(
+                selected, pseudo_dir, fallback_ev=config.Wavefunction_cutoff,
+            )
+        config = DFTConfig(**config_values)
     config._cli_overrides = dict(overrides or {})
     if config.Phonon_calc:
         validate_phonon_settings(config)

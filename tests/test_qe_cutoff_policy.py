@@ -11,7 +11,9 @@ from unittest.mock import patch
 
 from ase import Atoms
 
-from nanoworks.cutoffs import EV_PER_RYDBERG, resolve_qe_cutoff_settings
+from nanoworks.cutoffs import (
+    EV_PER_RYDBERG, resolve_qe_cutoff_settings, suggest_qe_wavefunction_cutoff,
+)
 from nanoworks.engine.qe import render_scf_input, render_nscf_input
 from nanoworks.pseudos import read_upf_cutoff_metadata
 
@@ -37,6 +39,27 @@ class TestQECutoffPolicy(unittest.TestCase):
         path = self.upf(attributes="pseudo_type='NC' wfc_cutoff='4.0D1' rho_cutoff='1.6d2'")
         metadata = read_upf_cutoff_metadata(path)
         self.assertEqual(metadata, {'pseudo_type': 'NC', 'wfc_cutoff': 40, 'rho_cutoff': 160})
+
+    def test_auto_wavefunction_cutoff_uses_the_hardest_species(self):
+        import math
+
+        self.upf(attributes='pseudo_type="PAW" wfc_cutoff="20"')
+        oxygen = self.upf('O.upf', 'pseudo_type="US" wfc_cutoff="40"')
+        selected = {'Si': 'Si.upf', 'O': str(oxygen)}
+        self.assertEqual(suggest_qe_wavefunction_cutoff(selected, self.root),
+                         math.ceil(40 * EV_PER_RYDBERG))
+
+    def test_partial_or_absent_hints_retain_the_fallback_floor(self):
+        self.upf(attributes='pseudo_type="PAW" wfc_cutoff="20"')
+        selected = {'Si': 'Si.upf', 'O': 'missing.upf'}
+        self.assertEqual(suggest_qe_wavefunction_cutoff(selected, self.root), 450)
+        self.upf(attributes='pseudo_type="NC" wfc_cutoff="50"')
+        self.assertGreater(suggest_qe_wavefunction_cutoff(selected, self.root), 450)
+        for hint in ('0', '-1', 'nan', 'inf', 'bad', '1e308'):
+            with self.subTest(hint=hint):
+                self.upf(attributes=f'pseudo_type="PAW" wfc_cutoff="{hint}"')
+                self.assertEqual(suggest_qe_wavefunction_cutoff({'Si': 'Si.upf'}, self.root), 450)
+        self.assertEqual(suggest_qe_wavefunction_cutoff({}, self.root), 450)
 
     def test_unusable_hints_and_text_outside_header_are_ignored(self):
         for hint in ('0', '-3', 'nan', 'inf', 'bad'):

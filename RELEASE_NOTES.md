@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Use available UPF wavefunction-cutoff hints in QE auto inputs; retain explicit values and the 450 eV fallback when recommendations are missing.
+
 - Shorten DFT examples, separate advanced keyword controls, and document a minimal JTH PAW electronic workflow.
 
 - Reduce QE wavefunction and mixing-workspace memory with disk-backed multi-k-point storage and bounded workspaces, without new input keywords.

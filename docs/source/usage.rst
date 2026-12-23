@@ -300,9 +300,9 @@ or with auto mode:
    $ dftsolve -p <cores> -g <geometry.cif> -a
 
 Auto mode writes a compact input containing the selected engine, workflow,
-nondefault settings and explicit command-line overrides. Standard pseudo
-selectors and unused hybrid controls need not be repeated. Reuse the saved
-input with the geometry supplied through ``-g``.
+resolved numeric cutoff, nondefault settings and explicit command-line
+overrides. Standard pseudo selectors and unused hybrid controls need not
+be repeated. Reuse the saved input with the geometry supplied through ``-g``.
 Input files are read afresh on every load, so edits are applied immediately
 and identically named inputs in different directories remain independent.
 Imports from the input's own directory continue to work.
@@ -315,11 +315,21 @@ Inspect the selected mesh, especially for non-orthogonal cells, large
 supercells or slabs. Explicit mesh overrides are respected, and a supplied
 ``Ground_kpts_density`` takes precedence over the explicit mesh.
 
-Auto mode starts with PBE and a 450 eV wavefunction cutoff; a normal
-input file defaults to 340 eV and a 5 x 5 x 5 mesh when no sampling
-settings are supplied. Enlarging a periodic cell reduces its mesh at fixed
-density. These are starting settings; cutoff and k-point convergence still
-need to be checked for the chosen material.
+Auto mode starts with PBE. For QE, installed UPFs with positive wavefunction
+cutoff recommendations supply the largest required starting value across the
+elements, rounded upward to whole eV. All species must have usable hints to
+choose a value below 450 eV. Missing hints retain at least 450 eV, and input
+generation before dataset installation also retains 450 eV; preflight still
+checks that the required datasets are installed. JTH UPFs can lack these
+hints, so PAW alone does not imply a lower starting cutoff. No datasets are
+downloaded or switched during this selection. An explicit
+``--set Wavefunction_cutoff=...`` always wins. The saved input records the
+selected numeric value for reuse, without selecting again.
+
+GPAW auto mode retains 450 eV. A normal input file defaults to 340 eV and a
+5 x 5 x 5 mesh when no sampling settings are supplied. Enlarging a periodic
+cell reduces its mesh at fixed density. These are starting settings; cutoff
+and k-point convergence still need to be checked for the chosen material.
 
 .. _dftsolve-short-input:
 

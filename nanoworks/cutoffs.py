@@ -70,6 +70,33 @@ def validate_cutoff_settings(
     }
 
 
+def suggest_qe_wavefunction_cutoff(pseudopotentials, pseudo_dir=None, fallback_ev=450):
+    """Choose an auto-input starting cutoff from positive UPF hints.
+
+    Use the hardest species and round recommendations upward to whole eV.
+    If any species lacks a hint, retain at least the previous auto-mode
+    starting value. This is not a convergence test or a memory limit.
+    """
+    from nanoworks.pseudos import read_upf_cutoff_metadata
+
+    fallback_ev = validate_cutoff_settings(fallback_ev)['wavefunction_ev']
+    recommendations = []
+    for filename in pseudopotentials.values():
+        path = Path(filename).expanduser()
+        if not path.is_absolute() and pseudo_dir is not None:
+            path = Path(pseudo_dir).expanduser() / path
+        try:
+            cutoff_ry = read_upf_cutoff_metadata(path)['wfc_cutoff']
+        except OSError:
+            cutoff_ry = None
+        cutoff_ev = None if cutoff_ry is None else cutoff_ry * EV_PER_RYDBERG
+        recommendations.append(
+            fallback_ev if cutoff_ev is None or not math.isfinite(cutoff_ev)
+            else math.ceil(cutoff_ev)
+        )
+    return max(recommendations, default=fallback_ev)
+
+
 def resolve_qe_cutoff_settings(
     wavefunction_cutoff, pseudopotentials, pseudo_dir=None,
     density_cutoff_ratio=None,

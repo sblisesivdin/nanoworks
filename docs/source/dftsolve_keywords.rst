@@ -764,6 +764,10 @@ Electronic Calculations Keywords
     material. With automatic density-cutoff selection, QE reports positive
     UPF wavefunction recommendations above this value without overriding it.
     Use ``dftconverge`` to check convergence for the chosen pseudopotentials.
+    QE ``-a`` auto mode instead uses available positive UPF recommendations
+    for its starting cutoff, with a 450 eV fallback when hints are missing.
+    Explicit cutoff overrides are preserved. See :doc:`usage` for the full
+    auto-mode selection rule; no new keyword is required.
 
 .. code-block:: python
 
