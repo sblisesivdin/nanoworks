@@ -101,6 +101,7 @@ def test_backend_inherited(backend, path, monkeypatch):
                 assert env[dftconverge.GPAW_MPI_ENV] == '1'
             else:
                 assert env[dftsolve.GPAW_EXPECTED_MPI_SIZE_ENV] == '4'
+                assert env[dftsolve.STARTUP_BANNER_ENV] == '1'
             assert env.get('GPAW_MPI_BACKEND') == backend
             assert ('GPAW_MPI_BACKEND' in env) == (backend is not None)
 
@@ -137,6 +138,35 @@ def test_serial_split_records_one_process(monkeypatch):
     assert run.call_count == 2
     for call in run.call_args_list:
         assert call.kwargs['env'][dftsolve.GPAW_EXPECTED_MPI_SIZE_ENV] == '1'
+
+
+@pytest.mark.parametrize('auto', [False, True])
+@pytest.mark.parametrize('child', [False, True])
+@pytest.mark.parametrize('mode', [None, '--check', '--dry-run'])
+def test_dftsolve_reports_structure_once(auto, child, mode, monkeypatch, capsys):
+    monkeypatch.delenv(dftsolve.STARTUP_BANNER_ENV, raising=False)
+    monkeypatch.delenv(dftsolve.GPAW_EXPECTED_MPI_SIZE_ENV, raising=False)
+    if child:
+        monkeypatch.setenv(dftsolve.STARTUP_BANNER_ENV, '1')
+        monkeypatch.setenv(dftsolve.GPAW_EXPECTED_MPI_SIZE_ENV, '4')
+    argv = ['dftsolve', '-g', 'Si.cif']
+    argv += ['-a'] if auto else ['-i', 'input.py']
+    if mode is not None:
+        argv.append(mode)
+    monkeypatch.setattr(sys, 'argv', argv)
+    monkeypatch.setattr(sys, 'path', sys.path.copy())
+
+    loader = 'struct_from_auto' if auto else 'struct_from_file'
+    output_arg = 'write_output' if auto else 'create_output'
+    with patch.object(dftsolve, 'validate_gpaw_mpi_world'), \
+         patch.object(dftsolve, loader, side_effect=ValueError('test input')) as load:
+        assert dftsolve.main() == 2
+
+    load.assert_called_once()
+    assert load.call_args.kwargs['report_structure'] == (not child and mode is None)
+    assert load.call_args.kwargs[output_arg] == (mode is None)
+    banner = dftsolve.nanoworks.format_startup_banner('dftsolve')
+    assert (banner in capsys.readouterr().out) == (not child and mode is None)
 
 
 def test_dftsolve_child_checks_world_before_loading_input(monkeypatch, capsys):

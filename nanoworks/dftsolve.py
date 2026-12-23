@@ -9365,7 +9365,12 @@ def main():
     except getopt.error as err:
         parprint (str(err))
 
-    if not args.check and not args.dry_run and os.environ.get(STARTUP_BANNER_ENV) != '1':
+    report_startup = (
+        not args.check
+        and not args.dry_run
+        and os.environ.get(STARTUP_BANNER_ENV) != '1'
+    )
+    if report_startup:
         parprint(nanoworks.format_startup_banner('dftsolve'), flush=True)
 
     time0 = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(time.time()))
@@ -9378,10 +9383,7 @@ def main():
                     not args.check
                     and not args.dry_run
                 ),
-                report_structure=(
-                    not args.check
-                    and not args.dry_run
-                ),
+                report_structure=report_startup,
                 **({'overrides': cli_overrides} if cli_overrides else {}),
             )
         else:
@@ -9392,10 +9394,7 @@ def main():
                     not args.check
                     and not args.dry_run
                 ),
-                report_structure=(
-                    not args.check
-                    and not args.dry_run
-                ),
+                report_structure=report_startup,
                 **({'overrides': cli_overrides} if cli_overrides else {}),
             )
 

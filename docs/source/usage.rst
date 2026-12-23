@@ -112,6 +112,8 @@ The main driver for DFT calculations using GPAW or Quantum ESPRESSO.
 GPAW runs the complete Python workflow under MPI. For the QE backend,
 Nanoworks remains serial and launches the supported QE executables with
 the number of processes requested by the ``-p`` argument.
+The GPAW restart message indicates the transition to MPI, not a resumed
+calculation. The initial structure summary is shown only once per invocation.
 
 GPAW currently provides the complete Nanoworks DFT workflow. Native QE
 support includes PBE plane-wave ground-state calculations, atomic and
