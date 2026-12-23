@@ -53,6 +53,12 @@ Design decisions to preserve
   override backend defaults. Preserve backward compatibility and do not
   silently change the requested physical model or replace an unsupported
   workflow with another method.
+- New engine adapters should translate the existing physical settings into
+  native inputs. Do not expose native tuning parameters as new public
+  keywords unless they express a necessary scientific choice. Routine inputs
+  and examples should omit redundant defaults; keep specialist convergence
+  settings in the detailed reference. Record resolved execution choices in
+  generated engine inputs for reproducibility.
 - Keep optional engines isolated. A QE-only installation should not require
   GPAW; importing a module or asking for help must not start a calculation.
 - Preserve PseudoDojo NC as the default managed QE family and optional JTH PAW

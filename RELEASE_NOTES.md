@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Shorten DFT examples, separate advanced keyword controls, and document a minimal JTH PAW electronic workflow.
+
 - Reduce QE wavefunction and mixing-workspace memory with disk-backed multi-k-point storage and bounded workspaces, without new input keywords.
 
 - Simplify solver terminal output, retain high-symmetry point labels, and write citation histories silently while preserving warnings and result files.

@@ -32,6 +32,24 @@ not establish optical convergence or sufficient memory for a larger BSE run.
 See the [illustrated GPAW RPA tutorial](https://nanoworks.readthedocs.io/en/latest/examples/silicon-gpaw-rpa.html)
 for recorded staged/combined spectra, local-field comparisons and downloadable data.
 
+## Short QE PAW electronic input
+
+`Si-QE-PAW-electronic.py` uses JTH PAW for Ground, DOS and Band. Install the
+managed library once, then run from this directory:
+
+```bash
+nanoworks --install-qe-pseudos --pseudo-family jth
+dftsolve -i Si-QE-PAW-electronic.py -g Si_mp-149_primitive_Example.cif
+```
+
+Only `Pseudo_family = 'jth'` selects the library; paths, UPF names, electronic
+solver and occupations use Nanoworks defaults. Results go to
+`Si-QE-PAW-results/`, separate from the NC and GPAW runs. The cutoff and
+sampling are starting values requiring convergence, not a validated memory
+or accuracy benchmark. PAW does not guarantee lower memory for every element.
+This is an electronic example: JTH does not support the current QE SOC or
+`epsilon.x` optical workflows. Do not add optics to this PAW input.
+
 ## Combined RPA workflow
 
 `Si-Combined-RPA-smoke.py` runs the following stages in one command:

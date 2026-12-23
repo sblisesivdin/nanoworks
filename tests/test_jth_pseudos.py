@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: Sefer Bora Lisesivdin and Beyza Lisesivdin
 # SPDX-License-Identifier: MIT
+# See LICENSE.md in the project root for license terms.
 """JTH installation and workflow checks; no network or DFT engine execution."""
 
 import contextlib
@@ -18,6 +19,7 @@ from ase import Atoms
 from nanoworks import cli, pseudos
 from nanoworks.dftsolve import (DFTConfig, check_dft_configuration,
                                prepare_qe_dry_run, resolve_qe_pseudo_configuration,
+                               struct_from_file,
                                dftsolve as DFTSolver)
 from nanoworks.dftconverge import _build_static_energy_settings, _build_backend
 from nanoworks.engine.qe import resolve_qe_xc_settings, validate_qe_xc
@@ -187,6 +189,30 @@ class TestJTHPseudos(unittest.TestCase):
         deck = Path(plan['jobs'][0]['input_file']).read_text()
         self.assertIn("input_dft = 'PW'", deck)
         self.assertIn('Si.LDA_PW-JTH.UPF', deck)
+
+    def test_short_paw_example_generates_electronic_decks_without_manual_overrides(self):
+        self.install()
+        example = (Path(__file__).resolve().parents[1] / 'nanoworks' / 'examples'
+                   / 'Si-2atoms-optical')
+        _, config = struct_from_file(
+            example / 'Si-QE-PAW-electronic.py',
+            example / 'Si_mp-149_primitive_Example.cif',
+            create_output=False, report_structure=False,
+        )
+        self.assertEqual(config.SCF_accuracy, 'normal')
+        self.assertEqual(config.Occupation_scheme, 'fermi-dirac')
+        self.assertIsNone(config.Pseudopotentials)
+        self.assertIsNone(config.Pseudo_dir)
+        with patch('nanoworks.engine.qe.run_qe_program') as run:
+            plan = prepare_qe_dry_run(config, self.root / 'short-paw')
+        run.assert_not_called()
+        decks = [Path(job['input_file']).read_text() for job in plan['jobs']
+                 if job['executable'] == 'pw.x']
+        self.assertEqual(len(decks), 3)
+        for deck in decks:
+            self.assertIn('Si.GGA_PBE-JTH.UPF', deck)
+            self.assertIn("disk_io = 'medium'", deck)
+            self.assertNotIn('conv_thr =', deck)
 
     def test_convergence_keeps_the_jth_lda_reference(self):
         config = {'Pseudo_family': 'jth', 'XC_calc': 'LDA'}

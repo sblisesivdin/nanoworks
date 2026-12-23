@@ -21,10 +21,6 @@ Ground_gamma = True  # Choose Gamma-centered ground sampling.
 Band_path = 'GMKG'  # Choose the band-structure symmetry path.
 Band_npoints = 100  # Sample this many points along the path.
 XC_calc = 'PBE'  # Choose the exchange-correlation functional.
-Occupation_scheme = 'fermi-dirac'  # Choose how electronic states are occupied.
-Smearing_width = 0.05  # Set occupation broadening (eV).
-DOS_npoints = 501  # Set the number of DOS energy samples.
-DOS_integration = 'tetrahedron'  # Choose how to integrate electronic states.
 Projections = [{'atoms': [0], 'orbital': 'd', 'j': 1.5, 'color': 'red', 'label': 'W d_j=3/2'},  # Select atoms and orbitals for band weights (zero-based atoms).
  {'atoms': [0], 'orbital': 'd', 'j': 2.5, 'color': 'orange', 'label': 'W d_j=5/2'},
  {'atoms': [1, 2], 'orbital': 'p', 'j': 1.5, 'color': 'blue', 'label': 'Se p_j=3/2'}]

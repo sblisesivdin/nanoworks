@@ -9,7 +9,6 @@ XC_calc = 'PBE'  # Choose the exchange-correlation functional.
 Opt_calc_type = 'RPA'  # Choose RPA or the excitonic BSE method.
 Opt_num_of_bands = 8  # Include occupied and empty optical states.
 Opt_FD_smearing = 0.05  # Set optical occupation broadening (eV).
-Opt_eta = 0.05  # Set optical spectral broadening (eV).
 Opt_domega0 = 0.05  # Set low-energy frequency spacing (eV).
 Opt_omega2 = 5.0  # Control the nonlinear frequency grid (eV).
 Opt_cut_of_energy = 100  # Set the response-function basis cutoff (eV).

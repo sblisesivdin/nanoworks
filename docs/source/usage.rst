@@ -352,6 +352,12 @@ The example does not imply convergence at 600 eV or this k-point density.
      - PW and PBE.
    * - ``Pseudo_*``, ``Pseudo_dir``, ``Pseudopotentials``
      - Installed PseudoDojo files selected from XC and SOC.
+   * - ``SCF_accuracy``, ``Electronic_solver``
+     - Normal electronic convergence and the engine's default solver.
+   * - ``Occupation_scheme``, ``Smearing_width``
+     - Fermi--Dirac occupations with a 0.05 eV width, as in GPAW.
+   * - ``DOS_integration``
+     - Tetrahedra, independently of the SCF occupation scheme.
    * - ``Density_cutoff_ratio``
      - UPF-aware density cutoff with a fourfold baseline.
    * - ``Band_path``, ``Phonon_path``
@@ -369,6 +375,42 @@ Add ``Optical_calc=True``, ``Phonon_calc=True`` or ``Elastic_calc=True`` only
 for stages that are wanted and supported by the chosen method. An omitted
 calculation flag remains false. Stage-specific meshes, counts and other
 explicit choices continue to override inherited values.
+
+.. _dftsolve-paw-input:
+
+PAW electronic calculations with QE
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+For managed PAW datasets, install JTH once:
+
+.. code-block:: console
+
+   $ nanoworks --install-qe-pseudos --pseudo-family jth
+
+Add just ``Pseudo_family = 'jth'`` to a QE input. XC matching, file names and
+paths are resolved automatically. A short bundled electronic example is:
+
+.. literalinclude:: ../../nanoworks/examples/Si-2atoms-optical/Si-QE-PAW-electronic.py
+   :language: python
+
+From that example directory, run:
+
+.. code-block:: console
+
+   $ dftsolve -i Si-QE-PAW-electronic.py -g Si_mp-149_primitive_Example.cif
+
+Its cutoff and mesh are illustrative starting settings. This input has not
+been established as a PAW accuracy or memory benchmark. Converge the chosen
+datasets for the required observable. PAW can reduce the wavefunction basis,
+but the density grid and valence configuration also affect memory; lower
+RAM use than NC is not guaranteed.
+
+The existing PseudoDojo NC default remains available for workflows requiring
+it. JTH is scalar-relativistic and cannot be used for the current QE SOC or
+``epsilon.x`` optical workflows. Nanoworks rejects these combinations rather
+than switching dataset families. Use separate result directories and compute
+a new ground state when changing families. See :doc:`installation` for the
+library details and :doc:`dftsolve_keywords` for advanced overrides.
 
 Command-line keyword overrides
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -171,6 +171,13 @@ PseudoDojo's scalar- and fully-relativistic PBE sets.
 JTH is scalar-relativistic PAW. SOC, ``epsilon.x`` optical calculations and
 an explicit ``EXX_cutoff`` are rejected before execution; PAW data also
 cannot be passed to Yambo through ``p2y``. Use NC datasets for that workflow.
+For a short PAW electronic input and run command, see
+:ref:`dftsolve-paw-input`. PAW is an alternative electronic representation,
+not a guarantee of better accuracy or lower RAM for every material. The
+wavefunction cutoff, augmentation-density grid and valence electron count
+must be considered together. Dataset families are never switched silently
+according to the requested stage or installed files.
+
 When changing dataset families, use a new result directory and recompute the
 electronic ground state. Converge wavefunction and density cutoffs for PAW;
 the absence of a density-cutoff recommendation in the UPF is reported.

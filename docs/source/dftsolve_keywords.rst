@@ -5,6 +5,19 @@ dftsolve Keyword List
 Most calculations need only a small part of this reference. See
 :ref:`dftsolve-short-input` for a short QE input and its inherited settings.
 
+Start with the physical model and the requested results:
+
+* ``Engine``, ``XC_calc`` and the calculation flags;
+* ``Wavefunction_cutoff`` and ground-state k-point sampling, checked for the material;
+* spin, SOC, charge, Hubbard U and allowed cell relaxation when required;
+* a band path or orbital projections only when a particular output is wanted.
+
+Omit default-valued solver, occupation and pseudo settings. Both engines use
+Fermi--Dirac occupations with a 0.05 eV width by default; SCF accuracy is
+``normal``. DOS integration defaults to tetrahedra independently of the SCF
+occupation scheme. Exceptions and advanced overrides remain in this reference.
+To select managed QE PAW datasets, see :ref:`dftsolve-paw-input`.
+
 General Keywords
 ^^^^^^^^^^^^^^^^
 
@@ -756,35 +769,6 @@ Electronic Calculations Keywords
 
     Wavefunction_cutoff = 500  # eV
 
-.. describe:: Density_cutoff_ratio
-
-    :Type: ``float`` or ``None``
-    :Default: ``None`` (automatic for QE)
-
-    Charge-density cutoff divided by ``Wavefunction_cutoff``. An explicit
-    value is preserved, including ``4.0`` in existing inputs.
-
-    When omitted or ``None``, QE keeps a fourfold baseline for the managed
-    norm-conserving PseudoDojo sets. Positive ``PP_HEADER`` cutoff hints in
-    UPF files can raise this value: the density cutoff is at least the
-    largest recommended ``rho_cutoff`` and the largest recommended
-    ``rho_cutoff / wfc_cutoff`` ratio times the chosen wavefunction cutoff.
-    UPF recommendations are read in Ry. This policy also applies to each
-    point in a ``dftconverge`` sweep.
-
-    If an ultrasoft, PAW or unknown UPF lacks usable density hints, Nanoworks
-    reports a warning and uses the fourfold baseline unless another species
-    requires more. Set an explicit ratio and test convergence in that case.
-    A pseudo recommendation is not a convergence guarantee.
-
-    ``--check`` reports the resolved value and warnings. Generated QE input
-    files record both cutoffs in eV and their ratio. GPAW has no separate
-    charge-density cutoff and ignores this setting.
-
-.. code-block:: python
-
-    Density_cutoff_ratio = 8.0
-
 .. describe:: Electrostatic_boundary
 
     :Type: ``string``
@@ -1160,211 +1144,6 @@ correction is applied to each corresponding species.
 .. code-block:: python
 
     EXX_cutoff = 800  # eV
-
-.. note::
-
-    **Ordinary QE inputs do not need any pseudopotential keywords.**
-    Nanoworks selects the installed PseudoDojo PBE library from
-    ``XC_calc`` and chooses scalar- or fully-relativistic resources
-    according to ``SOC_calc``. The supported QE hybrid functionals
-    ``HSE03``, ``HSE06`` and ``PBE0`` use PBE pseudopotentials.
-    The following overrides remain documented for advanced or legacy
-    inputs; they are not required for a standard calculation. GPAW
-    uses its own PAW setup system.
-
-.. describe:: Pseudo_family
-
-    :Type: ``string``
-    :Default: ``pseudodojo``
-
-    Select ``pseudodojo`` for norm-conserving UPFs or ``jth`` for the JTH
-    v2.0 PAW tables. Installing JTH does not change the default. Install it
-    with ``nanoworks --install-qe-pseudos --pseudo-family jth``. JTH selects
-    PBE or LDA-PW from ``XC_calc`` and supplies scalar-relativistic datasets
-    only. JTH SOC, native QE optics and explicit ``EXX_cutoff`` are rejected.
-    GPAW uses its own PAW setup
-    mechanism and does not read external UPF files.
-
-.. code-block:: python
-
-    Pseudo_family = 'jth'  # Optional; omit to keep PseudoDojo NC.
-
-.. describe:: Pseudo_xc
-
-    :Type: ``string`` or ``None``
-    :Default: ``None`` (inferred from XC and dataset family)
-
-    This is the XC reference of a **pseudopotential**, not the functional
-    used in the electronic calculation. Nanoworks derives it from the
-    supported ``XC_calc`` and managed library; both PBE and supported QE
-    hybrid calculations use PBE UPFs. JTH LDA-PW calculations use ``lda``.
-    An explicit reference incompatible with ``XC_calc`` is rejected.
-    Do not set this keyword in ordinary input files.
-
-.. code-block:: python
-
-    # Advanced/legacy only: Pseudo_xc = 'pbe'
-
-.. describe:: Pseudo_relativistic
-
-    :Type: ``string``
-    :Default: ``scalar``
-    :Options: ``scalar``, ``full``
-
-    Advanced override for scalar- or fully-relativistic resources. For QE,
-    both managed PseudoDojo sets are installed by
-    ``nanoworks --install-qe-pseudos``. Selecting ``full`` alone does not
-    enable spin-orbit coupling; ``SOC_calc`` controls that physical workflow.
-    When QE ``SOC_calc = True``, Nanoworks automatically uses ``full`` for the
-    managed set. User-supplied UPF files must advertise ``has_so = T``.
-    JTH v2.0 has no fully-relativistic managed table and rejects this request.
-
-.. code-block:: python
-
-    Pseudo_relativistic = 'full'
-
-.. describe:: Pseudo_accuracy
-
-    :Type: ``string``
-    :Default: ``standard``
-
-    Accuracy/table variant within the pseudopotential library. The managed QE
-    installation supplies ``standard`` tables for PseudoDojo and JTH.
-    JTH's optional alternate datasets are not selected automatically.
-
-.. describe:: Pseudo_dir
-
-    :Type: path-like string or ``None``
-    :Default: ``None``
-
-    Optional directory containing manually managed pseudopotential files.
-    When omitted, the selected managed library directory is used.
-
-.. describe:: Pseudopotentials
-
-    :Type: ``dict`` or ``None``
-    :Default: ``None``
-
-    Optional element-to-filename mapping for manually managed
-    pseudopotentials. Provide it together with ``Pseudo_dir``. When omitted,
-    Nanoworks resolves filenames from the selected managed manifest.
-
-.. code-block:: python
-
-    Pseudo_dir = '/path/to/upf-files'
-    Pseudopotentials = {
-        'Si': 'Si.upf',
-    }
-
-The pseudopotential keywords deliberately have no engine prefix. They remain
-available to avoid breaking specialist and legacy calculations, but **they
-should normally be omitted**. Do not supply UPF paths unless the managed
-PBE PseudoDojo set is unsuitable for a specific scientific reason; record
-the source and valence configuration of any custom file.
-
-.. describe:: SCF_accuracy
-
-    :Type: ``string``
-    :Default: ``normal``
-    :Options: ``loose``, ``normal``, ``tight``, ``very-tight``
-
-    Engine-independent electronic convergence profile. Nanoworks translates
-    the selected accuracy intent to native GPAW convergence thresholds and
-    Quantum ESPRESSO ``conv_thr`` values. The profiles are portable intents,
-    not claims that the two engines use mathematically identical residuals.
-
-    The current adapters use these mappings:
-
-    * ``loose``: QE ``conv_thr=1e-4`` Ry; GPAW energy/density/eigenstate
-      thresholds of ``1e-3``, ``1e-2`` and ``1e-4``.
-    * ``normal``: the native defaults of each engine (QE's default
-      ``conv_thr`` is used and GPAW receives an empty convergence dictionary).
-    * ``tight``: QE ``conv_thr=1e-8`` Ry; GPAW thresholds of ``1e-6``,
-      ``1e-5`` and ``1e-8``.
-    * ``very-tight``: QE ``conv_thr=1e-10`` Ry; GPAW thresholds of ``1e-8``,
-      ``1e-6`` and ``1e-10``.
-
-    GPAW thresholds above are respectively energy, density and eigenstate
-    convergence values in GPAW's native definitions. The profile is used for
-    ground-state, DOS and band electronic steps and by ``dftconverge``.
-
-.. code-block:: python
-
-    SCF_accuracy = 'tight'
-
-.. describe:: SCF_max_steps
-
-    :Type: ``int`` or ``None``
-    :Default: ``None``
-
-    Maximum number of electronic iterations. ``None`` retains the selected
-    engine's default. It maps to GPAW ``maxiter`` and QE
-    ``electron_maxstep``. Use a positive integer; fractional values
-    and booleans are rejected rather than silently converted.
-
-.. code-block:: python
-
-    SCF_max_steps = 200
-
-.. describe:: SCF_mixing
-
-    :Type: ``float`` or ``None``
-    :Default: ``None``
-
-    Portable density-mixing strength in the interval ``(0, 1]``. ``None``
-    retains the engine default. A value maps to the GPAW mixer beta and QE
-    ``mixing_beta``. The value must be finite; booleans are not valid
-    mixing strengths.
-
-.. code-block:: python
-
-    SCF_mixing = 0.2
-
-.. describe:: Electronic_solver
-
-    :Type: ``string``
-    :Default: ``default``
-    :Options: ``default``, ``fast``, ``robust``
-
-    Intent-level eigensolver profile. ``fast`` selects GPAW RMM-DIIS and QE
-    Davidson; ``robust`` selects GPAW Davidson and QE conjugate gradients.
-    ``default`` retains each engine's normal choice, except where an existing
-    hybrid workflow requires a specific solver.
-
-.. code-block:: python
-
-    Electronic_solver = 'robust'
-
-.. describe:: Occupation_scheme
-
-    :Type: ``string``
-    :Default: ``fermi-dirac``
-    :Options: ``fixed``, ``fermi-dirac``, ``methfessel-paxton``, ``marzari-vanderbilt``
-
-    Engine-neutral ground-state occupation scheme. Nanoworks translates
-    ``fixed`` to GPAW's ``fixed-uniform`` calculator and QE's ``fixed``
-    occupations. The three smearing schemes are mapped to each backend's
-    native representation.
-
-.. code-block:: python
-
-    Occupation_scheme = 'marzari-vanderbilt'
-
-.. describe:: Smearing_width
-
-    :Type: ``float`` or ``None``
-    :Default: ``0.05``
-    :Unit: eV
-
-    Positive smearing width used by the selected non-fixed occupation
-    scheme. It is normalized to ``None`` and ignored when
-    ``Occupation_scheme = 'fixed'``. The former backend-shaped
-    ``Occupation`` dictionary is no longer accepted.
-
-.. code-block:: python
-
-    Occupation_scheme = 'fermi-dirac'
-    Smearing_width = 0.05
 
 .. describe:: DOS_npoints
 
@@ -2224,3 +2003,247 @@ Optical Calculations Keywords
 .. code-block:: python
 
     Opt_nblocks = 4
+
+Advanced numerical and dataset controls
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Leave these controls out of ordinary inputs. Use them when a convergence
+study or a documented method requires a nondefault choice.
+``very-tight`` is a specialist convergence setting, not a general quality
+recommendation. Pseudopotential family changes require a new ground state.
+
+.. describe:: Density_cutoff_ratio
+
+    :Type: ``float`` or ``None``
+    :Default: ``None`` (automatic for QE)
+
+    Charge-density cutoff divided by ``Wavefunction_cutoff``. An explicit
+    value is preserved, including ``4.0`` in existing inputs.
+
+    When omitted or ``None``, QE keeps a fourfold baseline for the managed
+    norm-conserving PseudoDojo sets. Positive ``PP_HEADER`` cutoff hints in
+    UPF files can raise this value: the density cutoff is at least the
+    largest recommended ``rho_cutoff`` and the largest recommended
+    ``rho_cutoff / wfc_cutoff`` ratio times the chosen wavefunction cutoff.
+    UPF recommendations are read in Ry. This policy also applies to each
+    point in a ``dftconverge`` sweep.
+
+    If an ultrasoft, PAW or unknown UPF lacks usable density hints, Nanoworks
+    reports a warning and uses the fourfold baseline unless another species
+    requires more. Set an explicit ratio and test convergence in that case.
+    A pseudo recommendation is not a convergence guarantee.
+
+    ``--check`` reports the resolved value and warnings. Generated QE input
+    files record both cutoffs in eV and their ratio. GPAW has no separate
+    charge-density cutoff and ignores this setting.
+
+.. code-block:: python
+
+    Density_cutoff_ratio = 8.0
+
+.. note::
+
+    **Ordinary QE inputs do not need any pseudopotential keywords.**
+    Nanoworks selects the installed PseudoDojo PBE library from
+    ``XC_calc`` and chooses scalar- or fully-relativistic resources
+    according to ``SOC_calc``. The supported QE hybrid functionals
+    ``HSE03``, ``HSE06`` and ``PBE0`` use PBE pseudopotentials.
+    The following overrides remain documented for advanced or legacy
+    inputs; they are not required for a standard calculation. GPAW
+    uses its own PAW setup system.
+
+.. describe:: Pseudo_family
+
+    :Type: ``string``
+    :Default: ``pseudodojo``
+
+    Select ``pseudodojo`` for norm-conserving UPFs or ``jth`` for the JTH
+    v2.0 PAW tables. Installing JTH does not change the default. Install it
+    with ``nanoworks --install-qe-pseudos --pseudo-family jth``. JTH selects
+    PBE or LDA-PW from ``XC_calc`` and supplies scalar-relativistic datasets
+    only. JTH SOC, native QE optics and explicit ``EXX_cutoff`` are rejected.
+    GPAW uses its own PAW setup
+    mechanism and does not read external UPF files.
+
+.. code-block:: python
+
+    Pseudo_family = 'jth'  # Optional; omit to keep PseudoDojo NC.
+
+.. describe:: Pseudo_xc
+
+    :Type: ``string`` or ``None``
+    :Default: ``None`` (inferred from XC and dataset family)
+
+    This is the XC reference of a **pseudopotential**, not the functional
+    used in the electronic calculation. Nanoworks derives it from the
+    supported ``XC_calc`` and managed library; both PBE and supported QE
+    hybrid calculations use PBE UPFs. JTH LDA-PW calculations use ``lda``.
+    An explicit reference incompatible with ``XC_calc`` is rejected.
+    Do not set this keyword in ordinary input files.
+
+.. code-block:: python
+
+    # Advanced/legacy only: Pseudo_xc = 'pbe'
+
+.. describe:: Pseudo_relativistic
+
+    :Type: ``string``
+    :Default: ``scalar``
+    :Options: ``scalar``, ``full``
+
+    Advanced override for scalar- or fully-relativistic resources. For QE,
+    both managed PseudoDojo sets are installed by
+    ``nanoworks --install-qe-pseudos``. Selecting ``full`` alone does not
+    enable spin-orbit coupling; ``SOC_calc`` controls that physical workflow.
+    When QE ``SOC_calc = True``, Nanoworks automatically uses ``full`` for the
+    managed set. User-supplied UPF files must advertise ``has_so = T``.
+    JTH v2.0 has no fully-relativistic managed table and rejects this request.
+
+.. code-block:: python
+
+    Pseudo_relativistic = 'full'
+
+.. describe:: Pseudo_accuracy
+
+    :Type: ``string``
+    :Default: ``standard``
+
+    Accuracy/table variant within the pseudopotential library. The managed QE
+    installation supplies ``standard`` tables for PseudoDojo and JTH.
+    JTH's optional alternate datasets are not selected automatically.
+
+.. describe:: Pseudo_dir
+
+    :Type: path-like string or ``None``
+    :Default: ``None``
+
+    Optional directory containing manually managed pseudopotential files.
+    When omitted, the selected managed library directory is used.
+
+.. describe:: Pseudopotentials
+
+    :Type: ``dict`` or ``None``
+    :Default: ``None``
+
+    Optional element-to-filename mapping for manually managed
+    pseudopotentials. Provide it together with ``Pseudo_dir``. When omitted,
+    Nanoworks resolves filenames from the selected managed manifest.
+
+.. code-block:: python
+
+    Pseudo_dir = '/path/to/upf-files'
+    Pseudopotentials = {
+        'Si': 'Si.upf',
+    }
+
+The pseudopotential keywords deliberately have no engine prefix. They remain
+available to avoid breaking specialist and legacy calculations, but **they
+should normally be omitted**. Do not supply UPF paths unless the managed
+PBE PseudoDojo set is unsuitable for a specific scientific reason; record
+the source and valence configuration of any custom file.
+
+.. describe:: SCF_accuracy
+
+    :Type: ``string``
+    :Default: ``normal``
+    :Options: ``loose``, ``normal``, ``tight``, ``very-tight``
+
+    Engine-independent electronic convergence profile. Nanoworks translates
+    the selected accuracy intent to native GPAW convergence thresholds and
+    Quantum ESPRESSO ``conv_thr`` values. The profiles are portable intents,
+    not claims that the two engines use mathematically identical residuals.
+
+    The current adapters use these mappings:
+
+    * ``loose``: QE ``conv_thr=1e-4`` Ry; GPAW energy/density/eigenstate
+      thresholds of ``1e-3``, ``1e-2`` and ``1e-4``.
+    * ``normal``: the native defaults of each engine (QE's default
+      ``conv_thr`` is used and GPAW receives an empty convergence dictionary).
+    * ``tight``: QE ``conv_thr=1e-8`` Ry; GPAW thresholds of ``1e-6``,
+      ``1e-5`` and ``1e-8``.
+    * ``very-tight``: QE ``conv_thr=1e-10`` Ry; GPAW thresholds of ``1e-8``,
+      ``1e-6`` and ``1e-10``.
+
+    GPAW thresholds above are respectively energy, density and eigenstate
+    convergence values in GPAW's native definitions. The profile is used for
+    ground-state, DOS and band electronic steps and by ``dftconverge``.
+
+.. code-block:: python
+
+    # Only when the observable requires stricter electronic convergence:
+    SCF_accuracy = 'tight'
+
+.. describe:: SCF_max_steps
+
+    :Type: ``int`` or ``None``
+    :Default: ``None``
+
+    Maximum number of electronic iterations. ``None`` retains the selected
+    engine's default. It maps to GPAW ``maxiter`` and QE
+    ``electron_maxstep``. Use a positive integer; fractional values
+    and booleans are rejected rather than silently converted.
+
+.. code-block:: python
+
+    SCF_max_steps = 200
+
+.. describe:: SCF_mixing
+
+    :Type: ``float`` or ``None``
+    :Default: ``None``
+
+    Portable density-mixing strength in the interval ``(0, 1]``. ``None``
+    retains the engine default. A value maps to the GPAW mixer beta and QE
+    ``mixing_beta``. The value must be finite; booleans are not valid
+    mixing strengths.
+
+.. code-block:: python
+
+    SCF_mixing = 0.2
+
+.. describe:: Electronic_solver
+
+    :Type: ``string``
+    :Default: ``default``
+    :Options: ``default``, ``fast``, ``robust``
+
+    Intent-level eigensolver profile. ``fast`` selects GPAW RMM-DIIS and QE
+    Davidson; ``robust`` selects GPAW Davidson and QE conjugate gradients.
+    ``default`` retains each engine's normal choice, except where an existing
+    hybrid workflow requires a specific solver.
+
+.. code-block:: python
+
+    Electronic_solver = 'robust'
+
+.. describe:: Occupation_scheme
+
+    :Type: ``string``
+    :Default: ``fermi-dirac``
+    :Options: ``fixed``, ``fermi-dirac``, ``methfessel-paxton``, ``marzari-vanderbilt``
+
+    Engine-neutral ground-state occupation scheme. Nanoworks translates
+    ``fixed`` to GPAW's ``fixed-uniform`` calculator and QE's ``fixed``
+    occupations. The three smearing schemes are mapped to each backend's
+    native representation.
+
+.. code-block:: python
+
+    # Optional nondefault choice; ordinary inputs use Fermi--Dirac.
+    Occupation_scheme = 'marzari-vanderbilt'
+
+.. describe:: Smearing_width
+
+    :Type: ``float`` or ``None``
+    :Default: ``0.05``
+    :Unit: eV
+
+    Positive smearing width used by the selected non-fixed occupation
+    scheme. It is normalized to ``None`` and ignored when
+    ``Occupation_scheme = 'fixed'``. The former backend-shaped
+    ``Occupation`` dictionary is no longer accepted.
+
+.. code-block:: python
+
+    Occupation_scheme = 'fermi-dirac'
+    Smearing_width = 0.05

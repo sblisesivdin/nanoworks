@@ -44,6 +44,16 @@ Read only the relevant pages of the existing manual:
 
 ### Prepare and run
 
+Keep routine inputs short. Include the requested stages, physical model and
+material-specific cutoff/sampling; omit default-valued SCF, solver, occupation,
+pseudo-path and stage-override settings. Do not add tight convergence or extra
+empty bands without a reason tied to the observable. Do not copy another
+material's cutoff or a smoke test's settings as production recommendations.
+For managed QE PAW, the existing `Pseudo_family='jth'` is sufficient; respect
+its SOC/optical restrictions and recompute the ground state in a new directory
+when changing datasets. Preserve explicit user choices. Technical memory
+adjustments must not silently lower cutoff/sampling or change the physical model.
+
 1. Select the closest bundled tutorial; adapt its input and structure rather than inventing undocumented parameters. Inspect Python inputs before executing them, including during preflight: they are executable code. Check geometry, cell, dimensionality, periodicity, composition, charge, magnetism, functional, pseudopotentials or model and units.
 2. Use a dedicated working directory. Preserve original inputs and existing results; avoid reusing another backend's or incompatible method's saved state. Keep calculation settings explicit. Only change scientifically justified settings.
 3. Use `nanoworks --install-examples` if the examples are needed. This preserves an existing examples directory; check that its inputs match the installed version. Do not remove user results to refresh examples.

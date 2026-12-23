@@ -16,6 +16,10 @@ running scientific calculations, use [the usage skill](skills/nanoworks/SKILL.md
   avoid unrelated edits or new dependencies. Preserve input compatibility,
   numerical meaning, engine-specific restrictions and useful error messages.
 
+New engines should reuse the existing physical keywords. Keep native
+execution tuning inside the adapter; add a public option only for a necessary
+scientific choice. Routine examples should omit redundant defaults.
+
 ## Before changing or testing code
 
 - Trace the actual CLI, configuration, engine and output path. Do not

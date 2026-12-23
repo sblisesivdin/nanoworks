@@ -4,9 +4,6 @@
 
 Engine = 'GPAW'  # Choose the calculation engine.
 XC_calc = 'PBE'  # Choose the exchange-correlation functional.
-Occupation_scheme = 'fermi-dirac'  # Choose electronic occupations.
-Smearing_width = 0.05  # Set occupation broadening (eV).
-SCF_accuracy = 'normal'  # Set electronic convergence accuracy.
 Convergence_tasks = ['cutoff', 'kpoints', 'lattice']  # Run cutoff, k-mesh and lattice scans in this order.
 Convergence_cutoffs = [300, 400, 500, 600]  # Test these plane-wave cutoffs (eV).
 Convergence_kpoints = [2.0, 3.0, 4.0, 5.0]  # Test reciprocal-space densities, not mesh sizes.
