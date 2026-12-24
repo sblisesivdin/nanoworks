@@ -167,7 +167,7 @@ class TestGPAWDOSWorkflow(unittest.TestCase):
         self.solver.Band_path = 'GX'
         self.solver.Band_npoints = 99
         self.solver.Band_num_of_bands = 2
-        self.solver.Projected_band_plot = False
+        self.solver.Projections = []
         bs = types.SimpleNamespace(path=types.SimpleNamespace(
             kpts=np.zeros((3, 3)), get_linear_kpoint_axis=lambda: ([0., .5, 1.], [0., 1.], ['G', 'X'])),
             write=Mock())
@@ -254,7 +254,7 @@ class TestGPAWDOSWorkflow(unittest.TestCase):
         self.solver.Band_path = 'GX'
         self.solver.Band_npoints = 3
         self.solver.Band_num_of_bands = 2
-        self.solver.Projected_band_plot = False
+        self.solver.Projections = []
         bs = types.SimpleNamespace(path=types.SimpleNamespace(kpts=np.zeros((3, 3)),
             get_linear_kpoint_axis=lambda: ([0., .5, 1.], [0., 1.], ['G', 'X'])))
         self.calc.band_structure.return_value = bs
@@ -276,7 +276,8 @@ class TestGPAWDOSWorkflow(unittest.TestCase):
         self.assertFalse(list(Path(self.directory.name).glob('*Band-Up*')))
 
     def test_soc_projected_bands_stop_before_engine_preparation(self):
-        self.solver.SOC_calc = self.solver.Projected_band_plot = True
+        self.solver.SOC_calc = True
+        self.solver.Projections = [{'atoms': [0], 'orbital': 'p'}]
         with self.assertRaisesRegex(NotImplementedError, 'SOC projected'):
             self.module.dftsolve._bandcalc_gpaw(self.solver)
         self.engine.prepare_band_calc.assert_not_called()

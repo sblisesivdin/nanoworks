@@ -2,7 +2,7 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
-- Infer projected-band plotting from a nonempty Projections list, preserving an explicit False override and existing method restrictions.
+- Remove Projected_band_plot; a nonempty Projections list selects projected bands and an empty list selects plain bands.
 
 - Use available UPF wavefunction-cutoff hints in QE auto inputs; retain explicit values and the 450 eV fallback when recommendations are missing.
 
@@ -453,7 +453,7 @@
 - Stage-specific k-point and band-count keywords are supported for ground-state, DOS, optical, elastic and band workflows.
 - Combined GPAW inputs automatically run the memory-intensive optical stage in a fresh process after the other requested stages release their memory.
 - GPAW optical-state preparation keeps the full-diagonalization domain communicator serial while allowing automatic k-point and band distribution across the remaining MPI ranks.
-- `Projected_band_plot` and `Projections` support orbital-projected (fat) bands with GPAW and QE.
+- `Projections` supports orbital-projected (fat) bands with GPAW and QE.
 - `qeconverter` converts common QE inputs and accepts `--xc HSE06`, `--xc HSE03` and `--xc PBE0` overrides.
 - Quantum ESPRESSO 7.4.1 is the supported QE version. PseudoDojo PBE pseudopotentials can be installed with `nanoworks --install-qe-pseudos`.
 - The `dftsolve -p N` interface is retained. GPAW runs under MPI and QE executables are launched with the requested process count.

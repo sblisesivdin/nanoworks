@@ -136,43 +136,37 @@ class TestDFTSolveWorkflow(unittest.TestCase):
                     'LGL',
                 )
 
-    def test_projection_lists_enable_plotting_but_do_not_enable_a_band_stage(self):
-        projections = [{'atoms': [0], 'orbital': 'p'}]
+    def test_projections_are_the_only_projected_plot_selection(self):
         for engine in ('QE', 'GPAW'):
             with self.subTest(engine=engine):
-                config = DFTConfig(Engine=engine, Projections=projections)
-                self.assertTrue(config.Projected_band_plot)
+                config = DFTConfig(Engine=engine, Projections=[{'atoms': [0], 'orbital': 'p'}])
+                self.assertTrue(config.Projections)
                 self.assertFalse(config.Band_calc)
-                self.assertFalse(DFTConfig(Engine=engine).Projected_band_plot)
-                disabled = DFTConfig(Engine=engine, Projections=projections,
-                                     Projected_band_plot=False)
-                self.assertFalse(disabled.Projected_band_plot)
-                self.assertTrue(DFTConfig(Engine=engine,
-                                         Projected_band_plot=True).Projected_band_plot)
+                self.assertFalse(DFTConfig(Engine=engine).Projections)
+                self.assertNotIn('Projected_band_plot', DFTConfig.__dataclass_fields__)
 
-    def test_inferred_gpaw_soc_projections_preserve_the_unsupported_method_guard(self):
+    def test_gpaw_soc_projections_preserve_the_unsupported_method_guard(self):
         with self.assertRaisesRegex(NotImplementedError, 'SOC projected'):
             DFTConfig(Engine='GPAW', Band_calc=True, SOC_calc=True,
                       Projections=[{'atoms': [0], 'orbital': 'p'}])
 
-    def test_qe_dry_run_projects_from_the_list_and_preserves_explicit_disable(self):
+    def test_qe_dry_run_projects_only_when_the_list_is_nonempty(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'Si.upf').write_text(
                 '<UPF><PP_HEADER pseudo_type="NC" z_valence="4"/></UPF>',
                 encoding='utf-8')
-            for override in (None, False):
+            for projections in ([], [{'atoms': [0], 'orbital': 'p'}]):
                 config = DFTConfig(Engine='QE', Ground_calc=True, Band_calc=True,
                     bulk_configuration=Atoms('Si', cell=[5, 5, 5], pbc=True),
                     Pseudo_dir=str(root), Pseudopotentials={'Si': 'Si.upf'},
-                    Projections=[{'atoms': [0], 'orbital': 'p'}],
-                    Projected_band_plot=override)
+                    Projections=projections)
                 with patch('nanoworks.engine.qe.run_qe_program') as run:
-                    plan = prepare_qe_dry_run(config, root / f'projected-{override}')
+                    plan = prepare_qe_dry_run(config, root / f'projected-{bool(projections)}')
                 run.assert_not_called()
                 projection_jobs = [job for job in plan['jobs']
                                    if job['executable'] == 'projwfc.x']
-                self.assertEqual(len(projection_jobs), 1 if override is None else 0)
+                self.assertEqual(len(projection_jobs), int(bool(projections)))
 
     def test_qe_band_reference_reads_relax_logs_before_stale_scf(self):
         import os
@@ -1386,7 +1380,7 @@ class TestDFTSolveWorkflow(unittest.TestCase):
             Elastic_calc=True,
             DOS_calc=True,
             Band_calc=True,
-            Projected_band_plot=True,
+            Projections=[{'atoms': [0], 'orbital': None}],
             Density_calc=True,
             Phonon_calc=True,
             Optical_calc=True,
@@ -1878,7 +1872,7 @@ class TestDFTSolveWorkflow(unittest.TestCase):
                 DOS_calc=True,
                 Band_calc=True,
                 Band_path='GXG',
-                Projected_band_plot=True,
+                Projections=[{'atoms': [0], 'orbital': None}],
                 Density_calc=True,
                 Phonon_calc=True,
                 Phonon_path='GXG',
@@ -2179,7 +2173,7 @@ class TestDFTSolveWorkflow(unittest.TestCase):
                 DOS_calc=True,
                 Band_calc=True,
                 Band_path='GX',
-                Projected_band_plot=True,
+                Projections=[{'atoms': [0], 'orbital': None}],
                 Density_calc=True,
                 Spin_calc=True,
                 Magmom_per_atom=2.0,
@@ -2311,7 +2305,7 @@ class TestDFTSolveWorkflow(unittest.TestCase):
                 Ground_calc=True,
                 DOS_calc=True,
                 Band_calc=True,
-                Projected_band_plot=True,
+                Projections=[{'atoms': [0], 'orbital': None}],
                 Density_calc=True,
                 Band_path='GX',
                 SOC_calc=True,
@@ -2782,7 +2776,7 @@ class TestDFTSolveWorkflow(unittest.TestCase):
                 Band_calc=True,
                 Band_path='GXG',
                 Band_npoints=5,
-                Projected_band_plot=True,
+                Projections=[{'atoms': [0], 'orbital': None}],
                 Ground_kpts_x=2,
                 Ground_kpts_y=2,
                 Ground_kpts_z=2,
@@ -3843,9 +3837,9 @@ class TestDFTSolveWorkflow(unittest.TestCase):
             Engine='QE',
             SOC_calc=True,
             Band_calc=True,
-            Projected_band_plot=True,
+            Projections=[{'atoms': [0], 'orbital': None}],
         )
-        self.assertTrue(config.Projected_band_plot)
+        self.assertTrue(config.Projections)
         self.assertEqual(config.Pseudo_relativistic, 'full')
 
     def test_qe_soc_projection_selection_survives_input_normalization(self):
@@ -3853,7 +3847,6 @@ class TestDFTSolveWorkflow(unittest.TestCase):
 
         config = DFTConfig(
             Engine='QE', SOC_calc=True, Band_calc=True,
-            Projected_band_plot=True,
             Projections=[{'atoms': [0], 'orbital': 'p', 'j': 1.5}],
         )
         source = {
@@ -4779,8 +4772,7 @@ class TestDFTSolveWorkflow(unittest.TestCase):
         solver.XC_calc = 'PBE0'
         solver.XC_exx_fraction = 0.32
         solver.XC_omega = None
-        solver.Projected_band_plot = True
-        solver.Projections = []
+        solver.Projections = [{'atoms': [0], 'orbital': None}]
         solver.Gamma = False
         solver.Ground_gamma = None
         solver.Ground_kpts_density = None
@@ -4888,7 +4880,7 @@ class TestDFTSolveWorkflow(unittest.TestCase):
         )
         self.assertEqual(
             hybrid_call['projections'],
-            [],
+            solver.Projections,
         )
         self.assertEqual(
             hybrid_call['projection_prefix'],

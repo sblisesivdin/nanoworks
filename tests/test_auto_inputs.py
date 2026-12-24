@@ -171,31 +171,22 @@ class TestAutoInputs(unittest.TestCase):
         projections = [{'atoms': [0], 'orbital': 'p'}]
         geometry, path, config = self.generate(bulk('Si', 'diamond', a=5.43),
             overrides={'Engine': 'QE', 'Projections': projections})
-        self.assertTrue(config.Projected_band_plot)
+        self.assertTrue(config.Projections)
         self.assertNotIn('Projected_band_plot =', path.read_text())
         _, loaded = struct_from_file(path, geometry, create_output=False,
                                      report_structure=False)
-        self.assertTrue(loaded.Projected_band_plot)
+        self.assertTrue(loaded.Projections)
         self.assertEqual(loaded.Projections, config.Projections)
 
-    def test_explicit_projection_disable_is_saved_even_with_a_nonempty_list(self):
-        geometry, path, config = self.generate(bulk('Si', 'diamond', a=5.43),
-            overrides={'Engine': 'QE', 'Projections': [{'atoms': [0], 'orbital': 'p'}],
-                       'Projected_band_plot': False})
-        self.assertFalse(config.Projected_band_plot)
-        self.assertIn('Projected_band_plot = False', path.read_text())
-        _, loaded = struct_from_file(path, geometry, create_output=False,
-                                     report_structure=False)
-        self.assertFalse(loaded.Projected_band_plot)
+    def test_removed_projection_flag_is_rejected_in_inputs_and_overrides(self):
+        from nanoworks.dftsolve import parse_dft_overrides
 
-    def test_explicit_projection_auto_choice_survives_generated_input(self):
-        geometry, path, _ = self.generate(bulk('Si', 'diamond', a=5.43),
-            overrides={'Engine': 'QE', 'Projections': [{'atoms': [0], 'orbital': 'p'}],
-                       'Projected_band_plot': None})
-        self.assertIn('Projected_band_plot = None', path.read_text())
-        _, loaded = struct_from_file(path, geometry, create_output=False,
-                                     report_structure=False)
-        self.assertTrue(loaded.Projected_band_plot)
+        path = self.root / 'legacy.py'
+        path.write_text("Band_calc = True\nProjected_band_plot = False\n", encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'Unknown dftsolve keyword.*Projected_band_plot'):
+            struct_from_file(path, None, create_output=False, report_structure=False)
+        with self.assertRaisesRegex(ValueError, 'Unknown dftsolve keyword.*Projected_band_plot'):
+            parse_dft_overrides(['Projected_band_plot=True'])
 
     def test_explicit_default_overrides_are_retained_once_and_arrays_are_literals(self):
         overrides = {'Engine': 'QE', 'DOS_calc': False, 'Gamma': True,

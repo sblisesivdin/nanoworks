@@ -1355,60 +1355,6 @@ correction is applied to each corresponding species.
 
     Total_charge = 0.0
 
-.. describe:: Projected_band_plot
-
-    :Type: ``boolean`` or ``None``
-    :Default: ``None`` (enabled when ``Projections`` is nonempty)
-
-    Enables orbital-projected band structure plotting with GPAW or QE.
-    When enabled, the contribution of selected atomic orbitals is
-    visualized on the band structure using colored markers. The
-    projections are defined with the ``Projections`` keyword. The QE
-    backend obtains the atomic projections by running ``projwfc.x``.
-    Normally, supply ``Band_calc=True`` and a ``Projections`` list; this
-    flag is inferred and can be omitted. An explicit ``False`` keeps a
-    plain band calculation even when a projection list is present.
-    With an empty list, the automatic choice is ``False``. Set ``True``
-    explicitly to request the existing all-orbital projection fallback.
-    This flag does not enable ``Band_calc`` by itself.
-
-.. code-block:: python
-
-    Projected_band_plot = True
-
-.. note::
-
-    The marker size at each k-point is proportional to the projected
-    orbital weight. This makes it possible to identify the orbital
-    character of individual bands and to analyze orbital hybridization
-    between different atomic species. For spin-polarized calculations,
-    separate ``Spin-Up`` and ``Spin-Down`` projected-band figures
-    are written.
-
-    GPAW and QE use different projector definitions, so their numerical
-    projection weights need not be identical even when the band energies
-    and qualitative orbital character agree.
-
-    With a QE hybrid functional, the projection is evaluated on the
-    zero-weight band-path states included in the native hybrid SCF workflow.
-
-    With QE ``SOC_calc = True``, Nanoworks reads the spinor projection states
-    as :math:`|l,j,m_j\rangle`. An ``orbital='p'`` or ``orbital='d'``
-    selection sums all corresponding :math:`j` and :math:`m_j` components;
-    add the optional ``j`` field to select one total-angular-momentum channel.
-    Cartesian labels such as ``px`` and ``py`` are not assigned to SOC
-    spinors.
-
-    Selected weights and the referenced band energies are also exported to
-    ``*-BAND-QE-Result-Projected-Band.dat``. Collinear calculations write
-    separate ``-Up.dat`` and ``-Down.dat`` files. Each row identifies the
-    zero-based k-point, band and projection indices, path distance, energy
-    in eV, atom indices, orbital, optional ``j``, projection basis,
-    ``selected_state_count`` and weight. A selection matching no atomic states
-    emits a warning and has a state count of zero; a matching state can still
-    have zero weight at a particular band and k-point.
-    The energy zero is identical to the band data and figure.
-
 .. describe:: Projections
 
     :Type: ``list``
@@ -1416,10 +1362,13 @@ correction is applied to each corresponding species.
 
     Defines the atomic orbital projections used for the projected band
     structure. Each list element is a Python dictionary describing one
-    projection. A nonempty list enables projected plotting unless
-    ``Projected_band_plot=False`` is explicit. With
-    ``Projected_band_plot=True``, an empty list selects all atoms and all
-    available orbitals and labels the result ``Total Contribution``.
+    projection. With ``Band_calc=True``, a nonempty list enables projected
+    (fat) bands in GPAW or QE. An empty list produces plain bands. No separate
+    plotting switch is needed; the list does not start a band calculation
+    when ``Band_calc=False``. QE obtains weights through ``projwfc.x``.
+
+    See :ref:`projected-band-selection` for a worked selection and how to
+    interpret the figure.
 
     Dictionary fields:
 
@@ -1450,7 +1399,9 @@ correction is applied to each corresponding species.
 
     Multiple projections can be defined simultaneously. Contributions
     from atoms listed in the same ``atoms`` entry are summed before
-    plotting.
+    plotting. For a total contribution, explicitly list all atom indices
+    in one entry and set ``orbital=None``. For example, a two-atom structure
+    can use ``{'atoms': [0, 1], 'orbital': None, 'label': 'Total'}``.
 
 .. code-block:: python
 
@@ -1494,6 +1445,40 @@ correction is applied to each corresponding species.
             'label': 'O-s'
         }
     ]
+
+
+.. note::
+
+    The marker size at each k-point is proportional to the projected
+    orbital weight. This makes it possible to identify the orbital
+    character of individual bands and to analyze orbital hybridization
+    between different atomic species. For spin-polarized calculations,
+    separate ``Spin-Up`` and ``Spin-Down`` projected-band figures
+    are written.
+
+    GPAW and QE use different projector definitions, so their numerical
+    projection weights need not be identical even when the band energies
+    and qualitative orbital character agree.
+
+    With a QE hybrid functional, the projection is evaluated on the
+    zero-weight band-path states included in the native hybrid SCF workflow.
+
+    With QE ``SOC_calc = True``, Nanoworks reads the spinor projection states
+    as :math:`|l,j,m_j\rangle`. An ``orbital='p'`` or ``orbital='d'``
+    selection sums all corresponding :math:`j` and :math:`m_j` components;
+    add the optional ``j`` field to select one total-angular-momentum channel.
+    Cartesian labels such as ``px`` and ``py`` are not assigned to SOC
+    spinors.
+
+    Selected weights and the referenced band energies are also exported to
+    ``*-BAND-QE-Result-Projected-Band.dat``. Collinear calculations write
+    separate ``-Up.dat`` and ``-Down.dat`` files. Each row identifies the
+    zero-based k-point, band and projection indices, path distance, energy
+    in eV, atom indices, orbital, optional ``j``, projection basis,
+    ``selected_state_count`` and weight. A selection matching no atomic states
+    emits a warning and has a state count of zero; a matching state can still
+    have zero weight at a particular band and k-point.
+    The energy zero is identical to the band data and figure.
 
 
 .. describe:: Refine_grid

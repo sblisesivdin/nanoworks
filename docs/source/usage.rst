@@ -386,12 +386,21 @@ for stages that are wanted and supported by the chosen method. An omitted
 calculation flag remains false. Stage-specific meshes, counts and other
 explicit choices continue to override inherited values.
 
-For orbital-projected bands, add a ``Projections`` list to an enabled
-``Band_calc``. A nonempty list enables projected plotting in both engines;
-``Projected_band_plot=True`` need not be repeated. To retain a list for
-later use but draw plain bands, set ``Projected_band_plot=False`` explicitly.
-No band calculation is started just because a list is present. The existing
-GPAW SOC projected-band restriction still applies.
+For orbital-projected bands, enable ``Band_calc=True`` and supply a nonempty
+``Projections`` list. Use ``Projections=[]`` for plain bands. The same input
+pattern applies to GPAW and QE; see :ref:`projected-band-selection` for atom
+indices, orbital groups, colors and output interpretation. No band stage is
+started when ``Band_calc=False``. GPAW SOC projected bands remain unsupported.
+
+.. note::
+
+   ``Projected_band_plot`` has been removed. Delete it from older input files
+   and command-line overrides. A previous ``True`` request needs a nonempty
+   ``Projections`` list; for the former all-orbital fallback, explicitly list
+   every atom index and use ``orbital=None``. A previous ``False`` request
+   should use an empty list. Store reusable but inactive groups under a
+   private Python name such as ``_projections`` and assign
+   ``Projections = _projections`` only when wanted.
 
 .. _dftsolve-paw-input:
 

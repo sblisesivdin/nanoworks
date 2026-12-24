@@ -58,6 +58,16 @@ stages inherit the ground count of 16 bands. Set `DOS_kpts_density` or
 `DOS_kpts_x/y/z` for a denser DOS mesh, and `DOS_num_of_bands` or
 `Band_num_of_bands` to override those counts independently.
 
+## Choosing projected bands
+
+`Band_calc = True` with a nonempty `Projections` list requests projected
+bands. This input selects the Fe `d` and `s` channels on atom `[0]`, with
+red and orange markers. Atom numbering starts at zero. List several atom
+indices in one entry to sum their contributions; `orbital = None` sums all
+available channels on those sites. Set `Projections = []` for plain bands.
+No separate plotting keyword is needed. See the linked Fe tutorial for the
+selection syntax, spin-resolved figures and interpretation.
+
 ## Interpreting the calculation
 
 Read the ground-state SCF log and final magnetization before interpreting the

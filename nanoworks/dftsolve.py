@@ -456,7 +456,6 @@ class DFTConfig:
     Band_num_of_bands: Optional[int] = None
     Energy_max: float = 5
     Energy_min: float = -5
-    Projected_band_plot: Optional[bool] = None
     Projections: List[Dict[str, Any]] = field(default_factory=list)
     
     # Electron density parameters
@@ -856,10 +855,8 @@ class DFTConfig:
         
         # Store the normalized projections.
         self.Projections = sanitized_projections
-        if self.Projected_band_plot is None:
-            self.Projected_band_plot = bool(self.Projections)
         if (self.Engine == 'GPAW' and self.SOC_calc
-                and self.Band_calc and self.Projected_band_plot):
+                and self.Band_calc and bool(self.Projections)):
             raise NotImplementedError(
                 'GPAW SOC projected bands are not supported; scalar projector '
                 'weights cannot represent SOC eigenstates.')
@@ -1131,10 +1128,6 @@ def build_auto_input_lines(config, overrides=None):
             continue
         value = literal(getattr(config, name))
         default = literal(getattr(defaults, name))
-        if name == 'Projected_band_plot':
-            default = bool(config.Projections)
-            if name in explicit and overrides[name] is None:
-                value = None
         if name == 'Wavefunction_cutoff' or name in explicit or value != default:
             lines.append(f'{name} = {value!r}')
     lines.extend(['', '# Supply the geometry with dftsolve -g <structure.cif>.'])
@@ -1562,7 +1555,6 @@ class dftsolve:
         self.DOS_num_of_bands = config.DOS_num_of_bands
         self.Gamma = config.Gamma
         self.Band_path = config.Band_path
-        self.Projected_band_plot = config.Projected_band_plot
         self.Projections = config.Projections
         self.Band_npoints = config.Band_npoints
         self.Band_num_of_bands = config.Band_num_of_bands
@@ -4483,7 +4475,7 @@ class dftsolve:
                         bands_executable='bands.x',
                         prefix='nanoworks',
                         projected_band=(
-                            self.Projected_band_plot
+                            bool(self.Projections)
                         ),
                         projections=self.Projections,
                         projection_input_file=(
@@ -4543,7 +4535,7 @@ class dftsolve:
                     executable='pw.x',
                     prefix='nanoworks',
                     projected_band=(
-                        self.Projected_band_plot
+                        bool(self.Projections)
                     ),
                     projections=self.Projections,
                     projection_input_file=(
@@ -4602,7 +4594,7 @@ class dftsolve:
             'band_projections'
         ]
 
-        if self.Projected_band_plot:
+        if bool(self.Projections):
             if band_projections is None:
                 raise RuntimeError(
                     "QE projected-band calculation "
@@ -4899,7 +4891,7 @@ class dftsolve:
             )
 
 
-        if self.Projected_band_plot:
+        if bool(self.Projections):
             parprint(
                 "Drawing QE projected bands..."
             )
@@ -5187,7 +5179,7 @@ class dftsolve:
         # BAND STRUCTURE CALCULATION
         # -------------------------------------------------------------
 
-        if self.SOC_calc and self.Projected_band_plot:
+        if self.SOC_calc and bool(self.Projections):
             raise NotImplementedError('GPAW SOC projected bands are not supported.')
 
         # Start Band calc
@@ -5265,7 +5257,7 @@ class dftsolve:
                 plt.close(fig)
         run_optical_exports(export_band_state_and_plot)
 
-        if self.Projected_band_plot:
+        if bool(self.Projections):
             self._draw_projectedband(calc, reference_energy=ef)
 
 
@@ -5284,26 +5276,6 @@ class dftsolve:
         filename = f"{self.struct}-BAND-GPAW-Graph-Projected-Band.png"
 
         Projections = self.Projections
-
-        if not Projections:
-            if world.rank == 0:
-                print(
-                    "Warning: 'Projections' list is missing "
-                    "in config. Auto-generating total projection..."
-                )
-
-            total_atoms = len(
-                calc.get_atoms()
-            )
-
-            Projections = [{
-                'atoms': list(
-                    range(total_atoms)
-                ),
-                'orbital': None,
-                'color': 'blue',
-                'label': 'Total Contribution',
-            }]
 
         bs = calc.band_structure()
         reference_energy = bs.reference if reference_energy is None else reference_energy
@@ -7060,7 +7032,7 @@ def required_dft_executables(config):
             'bands.x',
         })
 
-        if config.Projected_band_plot:
+        if bool(config.Projections):
             executables.add('projwfc.x')
 
     if config.Density_calc:
@@ -8408,7 +8380,7 @@ def prepare_qe_dry_run(
             )
             band_projection_dependency = 'band'
 
-        if config.Projected_band_plot:
+        if bool(config.Projections):
             add_job(
                 'band-projections',
                 'band',
