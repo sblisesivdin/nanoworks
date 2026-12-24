@@ -10,7 +10,6 @@ bulk_configuration = bulk('Fe', 'bcc', a=2.87)  # Build the atomic structure wit
 Ground_calc = True  # Calculate the electronic ground state.
 DOS_calc = True  # Calculate the density of electronic states.
 Band_calc = True  # Calculate bands along a symmetry path.
-Projected_band_plot = True  # Show orbital weights on the bands.
 Density_calc = True  # Export the electron density.
 XC_calc = 'PBE'  # Choose the exchange-correlation functional.
 Wavefunction_cutoff = 500  # Set the plane-wave basis cutoff (eV).

@@ -10,7 +10,6 @@ bulk_configuration = mx2(formula='WSe2', kind='2H', a=3.28, thickness=3.14, size
 Ground_calc = True  # Calculate the electronic ground state.
 DOS_calc = True  # Calculate the density of electronic states.
 Band_calc = True  # Calculate bands along a symmetry path.
-Projected_band_plot = True  # Show orbital weights on the bands.
 Density_calc = True  # Export the electron density.
 SOC_calc = True  # Include spin-orbit coupling.
 Wavefunction_cutoff = 400  # Set the plane-wave basis cutoff (eV).

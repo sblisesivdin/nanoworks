@@ -167,6 +167,36 @@ class TestAutoInputs(unittest.TestCase):
         lines = build_auto_input_lines(DFTConfig(Engine='QE', Wavefunction_cutoff=340))
         self.assertEqual(sum(line.startswith('Wavefunction_cutoff =') for line in lines), 1)
 
+    def test_auto_projection_input_omits_the_inferred_flag_and_round_trips(self):
+        projections = [{'atoms': [0], 'orbital': 'p'}]
+        geometry, path, config = self.generate(bulk('Si', 'diamond', a=5.43),
+            overrides={'Engine': 'QE', 'Projections': projections})
+        self.assertTrue(config.Projected_band_plot)
+        self.assertNotIn('Projected_band_plot =', path.read_text())
+        _, loaded = struct_from_file(path, geometry, create_output=False,
+                                     report_structure=False)
+        self.assertTrue(loaded.Projected_band_plot)
+        self.assertEqual(loaded.Projections, config.Projections)
+
+    def test_explicit_projection_disable_is_saved_even_with_a_nonempty_list(self):
+        geometry, path, config = self.generate(bulk('Si', 'diamond', a=5.43),
+            overrides={'Engine': 'QE', 'Projections': [{'atoms': [0], 'orbital': 'p'}],
+                       'Projected_band_plot': False})
+        self.assertFalse(config.Projected_band_plot)
+        self.assertIn('Projected_band_plot = False', path.read_text())
+        _, loaded = struct_from_file(path, geometry, create_output=False,
+                                     report_structure=False)
+        self.assertFalse(loaded.Projected_band_plot)
+
+    def test_explicit_projection_auto_choice_survives_generated_input(self):
+        geometry, path, _ = self.generate(bulk('Si', 'diamond', a=5.43),
+            overrides={'Engine': 'QE', 'Projections': [{'atoms': [0], 'orbital': 'p'}],
+                       'Projected_band_plot': None})
+        self.assertIn('Projected_band_plot = None', path.read_text())
+        _, loaded = struct_from_file(path, geometry, create_output=False,
+                                     report_structure=False)
+        self.assertTrue(loaded.Projected_band_plot)
+
     def test_explicit_default_overrides_are_retained_once_and_arrays_are_literals(self):
         overrides = {'Engine': 'QE', 'DOS_calc': False, 'Gamma': True,
                      'Density_cutoff_ratio': None, 'Ground_kpts_x': 7,

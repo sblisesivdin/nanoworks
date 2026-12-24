@@ -136,6 +136,44 @@ class TestDFTSolveWorkflow(unittest.TestCase):
                     'LGL',
                 )
 
+    def test_projection_lists_enable_plotting_but_do_not_enable_a_band_stage(self):
+        projections = [{'atoms': [0], 'orbital': 'p'}]
+        for engine in ('QE', 'GPAW'):
+            with self.subTest(engine=engine):
+                config = DFTConfig(Engine=engine, Projections=projections)
+                self.assertTrue(config.Projected_band_plot)
+                self.assertFalse(config.Band_calc)
+                self.assertFalse(DFTConfig(Engine=engine).Projected_band_plot)
+                disabled = DFTConfig(Engine=engine, Projections=projections,
+                                     Projected_band_plot=False)
+                self.assertFalse(disabled.Projected_band_plot)
+                self.assertTrue(DFTConfig(Engine=engine,
+                                         Projected_band_plot=True).Projected_band_plot)
+
+    def test_inferred_gpaw_soc_projections_preserve_the_unsupported_method_guard(self):
+        with self.assertRaisesRegex(NotImplementedError, 'SOC projected'):
+            DFTConfig(Engine='GPAW', Band_calc=True, SOC_calc=True,
+                      Projections=[{'atoms': [0], 'orbital': 'p'}])
+
+    def test_qe_dry_run_projects_from_the_list_and_preserves_explicit_disable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'Si.upf').write_text(
+                '<UPF><PP_HEADER pseudo_type="NC" z_valence="4"/></UPF>',
+                encoding='utf-8')
+            for override in (None, False):
+                config = DFTConfig(Engine='QE', Ground_calc=True, Band_calc=True,
+                    bulk_configuration=Atoms('Si', cell=[5, 5, 5], pbc=True),
+                    Pseudo_dir=str(root), Pseudopotentials={'Si': 'Si.upf'},
+                    Projections=[{'atoms': [0], 'orbital': 'p'}],
+                    Projected_band_plot=override)
+                with patch('nanoworks.engine.qe.run_qe_program') as run:
+                    plan = prepare_qe_dry_run(config, root / f'projected-{override}')
+                run.assert_not_called()
+                projection_jobs = [job for job in plan['jobs']
+                                   if job['executable'] == 'projwfc.x']
+                self.assertEqual(len(projection_jobs), 1 if override is None else 0)
+
     def test_qe_band_reference_reads_relax_logs_before_stale_scf(self):
         import os
 

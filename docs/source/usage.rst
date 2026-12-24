@@ -386,6 +386,13 @@ for stages that are wanted and supported by the chosen method. An omitted
 calculation flag remains false. Stage-specific meshes, counts and other
 explicit choices continue to override inherited values.
 
+For orbital-projected bands, add a ``Projections`` list to an enabled
+``Band_calc``. A nonempty list enables projected plotting in both engines;
+``Projected_band_plot=True`` need not be repeated. To retain a list for
+later use but draw plain bands, set ``Projected_band_plot=False`` explicitly.
+No band calculation is started just because a list is present. The existing
+GPAW SOC projected-band restriction still applies.
+
 .. _dftsolve-paw-input:
 
 PAW electronic calculations with QE

@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Infer projected-band plotting from a nonempty Projections list, preserving an explicit False override and existing method restrictions.
+
 - Use available UPF wavefunction-cutoff hints in QE auto inputs; retain explicit values and the 450 eV fallback when recommendations are missing.
 
 - Shorten DFT examples, separate advanced keyword controls, and document a minimal JTH PAW electronic workflow.

@@ -15,7 +15,6 @@ XC_calc = 'PBE'  # Choose the exchange-correlation functional.
 DOS_npoints = 301  # Set the number of DOS energy samples.
 Spin_calc = True  # Allow different up- and down-spin states.
 Magmom_per_atom = 1.0  # Set initial atomic moments (Bohr magnetons).
-Projected_band_plot = True  # Show orbital weights on the bands.
 Projections = [{'atoms': [0, 1], 'orbital': 'd', 'color': 'red', 'label': 'Cr-d'},  # Select atoms and orbitals for band weights (zero-based atoms).
  {'atoms': [0, 1], 'orbital': 's', 'color': 'orange', 'label': 'Cr-s'},
  {'atoms': [2], 'orbital': 'p', 'color': 'blue', 'label': 'O-p'},

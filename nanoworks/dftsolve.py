@@ -456,7 +456,7 @@ class DFTConfig:
     Band_num_of_bands: Optional[int] = None
     Energy_max: float = 5
     Energy_min: float = -5
-    Projected_band_plot: bool = False
+    Projected_band_plot: Optional[bool] = None
     Projections: List[Dict[str, Any]] = field(default_factory=list)
     
     # Electron density parameters
@@ -646,11 +646,6 @@ class DFTConfig:
                 'GPAW SOC DOS currently requires '
                 "DOS_integration = 'smearing'."
             )
-        if (self.Engine == 'GPAW' and self.SOC_calc
-                and self.Band_calc and self.Projected_band_plot):
-            raise NotImplementedError(
-                'GPAW SOC projected bands are not supported; scalar projector '
-                'weights cannot represent SOC eigenstates.')
         geometry_optimizer = str(
             self.Geometry_optimizer
         ).strip().lower().replace('_', '-')
@@ -861,6 +856,13 @@ class DFTConfig:
         
         # Store the normalized projections.
         self.Projections = sanitized_projections
+        if self.Projected_band_plot is None:
+            self.Projected_band_plot = bool(self.Projections)
+        if (self.Engine == 'GPAW' and self.SOC_calc
+                and self.Band_calc and self.Projected_band_plot):
+            raise NotImplementedError(
+                'GPAW SOC projected bands are not supported; scalar projector '
+                'weights cannot represent SOC eigenstates.')
 
 
 def resolve_qe_pseudo_configuration(config, atoms):
@@ -1129,6 +1131,10 @@ def build_auto_input_lines(config, overrides=None):
             continue
         value = literal(getattr(config, name))
         default = literal(getattr(defaults, name))
+        if name == 'Projected_band_plot':
+            default = bool(config.Projections)
+            if name in explicit and overrides[name] is None:
+                value = None
         if name == 'Wavefunction_cutoff' or name in explicit or value != default:
             lines.append(f'{name} = {value!r}')
     lines.extend(['', '# Supply the geometry with dftsolve -g <structure.cif>.'])

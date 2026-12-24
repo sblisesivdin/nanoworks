@@ -1357,14 +1357,20 @@ correction is applied to each corresponding species.
 
 .. describe:: Projected_band_plot
 
-    :Type: ``boolean``
-    :Default: ``False``
+    :Type: ``boolean`` or ``None``
+    :Default: ``None`` (enabled when ``Projections`` is nonempty)
 
     Enables orbital-projected band structure plotting with GPAW or QE.
     When enabled, the contribution of selected atomic orbitals is
     visualized on the band structure using colored markers. The
     projections are defined with the ``Projections`` keyword. The QE
     backend obtains the atomic projections by running ``projwfc.x``.
+    Normally, supply ``Band_calc=True`` and a ``Projections`` list; this
+    flag is inferred and can be omitted. An explicit ``False`` keeps a
+    plain band calculation even when a projection list is present.
+    With an empty list, the automatic choice is ``False``. Set ``True``
+    explicitly to request the existing all-orbital projection fallback.
+    This flag does not enable ``Band_calc`` by itself.
 
 .. code-block:: python
 
@@ -1410,7 +1416,9 @@ correction is applied to each corresponding species.
 
     Defines the atomic orbital projections used for the projected band
     structure. Each list element is a Python dictionary describing one
-    projection. An empty list automatically selects all atoms and all
+    projection. A nonempty list enables projected plotting unless
+    ``Projected_band_plot=False`` is explicit. With
+    ``Projected_band_plot=True``, an empty list selects all atoms and all
     available orbitals and labels the result ``Total Contribution``.
 
     Dictionary fields:
@@ -1446,7 +1454,7 @@ correction is applied to each corresponding species.
 
 .. code-block:: python
 
-    Projected_band_plot = True
+    Band_calc = True
 
     # Assumption:
     # Atom 0 and Atom 1 = Cr
