@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Remove redundant Pseudo_xc and Pseudo_accuracy input controls; infer the reference from XC and use the managed standard table in DFT and convergence workflows.
+
 - Remove Projected_band_plot; a nonempty Projections list selects projected bands and an empty list selects plain bands.
 
 - Use available UPF wavefunction-cutoff hints in QE auto inputs; retain explicit values and the 450 eV fallback when recommendations are missing.

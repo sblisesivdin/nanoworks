@@ -3756,9 +3756,8 @@ class TestDFTSolveWorkflow(unittest.TestCase):
             'normal',
         )
         self.assertEqual(config.Pseudo_family, 'pseudodojo')
-        self.assertEqual(config.Pseudo_xc, 'pbe')
+        self.assertEqual(config._pseudo_xc, 'pbe')
         self.assertEqual(config.Pseudo_relativistic, 'scalar')
-        self.assertEqual(config.Pseudo_accuracy, 'standard')
         self.assertIsNone(config.Pseudo_dir)
         self.assertIsNone(config.Pseudopotentials)
         self.assertIsNone(
@@ -3791,23 +3790,28 @@ class TestDFTSolveWorkflow(unittest.TestCase):
             with self.subTest(xc_calc=xc_calc):
                 config = DFTConfig(Engine='QE', XC_calc=xc_calc)
                 self.assertEqual(config.Pseudo_family, 'pseudodojo')
-                self.assertEqual(config.Pseudo_xc, 'pbe')
+                self.assertEqual(config._pseudo_xc, 'pbe')
                 self.assertEqual(config.Pseudo_relativistic, 'scalar')
-                self.assertEqual(config.Pseudo_accuracy, 'standard')
         soc = DFTConfig(Engine='QE', XC_calc='PBE', SOC_calc=True)
-        self.assertEqual(soc.Pseudo_xc, 'pbe')
+        self.assertEqual(soc._pseudo_xc, 'pbe')
         self.assertEqual(soc.Pseudo_relativistic, 'full')
 
-    def test_legacy_pseudo_inputs_still_work_and_bad_xc_is_rejected(self):
-        explicit = DFTConfig(
-            Engine='QE', XC_calc='PBE',
-            Pseudo_family='pseudodojo',
-            Pseudo_xc='pbe', Pseudo_relativistic='full',
-            Pseudo_accuracy='standard',
-        )
+    def test_fully_relativistic_selection_remains_available_without_pseudo_xc(self):
+        explicit = DFTConfig(Engine='QE', XC_calc='PBE',
+                             Pseudo_family='pseudodojo', Pseudo_relativistic='full')
         self.assertEqual(explicit.Pseudo_relativistic, 'full')
-        with self.assertRaisesRegex(ValueError, 'PBE pseudopotentials'):
-            DFTConfig(Engine='QE', XC_calc='PBE', Pseudo_xc='lda')
+        self.assertEqual(explicit._pseudo_xc, 'pbe')
+
+    def test_custom_lda_files_infer_the_reference_without_a_family_override(self):
+        config = DFTConfig(Engine='QE', XC_calc='LDA', Ground_calc=True,
+            Pseudo_dir='/custom', Pseudopotentials={'Si': 'Si-LDA.upf'})
+        self.assertEqual(config._pseudo_xc, 'lda')
+        self.assertEqual(config.Pseudo_family, 'pseudodojo')
+        from nanoworks.dftsolve import resolve_qe_pseudo_configuration
+
+        directory, files = resolve_qe_pseudo_configuration(config, Atoms('Si'))
+        self.assertEqual(directory, '/custom')
+        self.assertEqual(files, {'Si': 'Si-LDA.upf'})
 
     def test_pseudopotential_settings_are_validated(self):
         with self.assertRaisesRegex(

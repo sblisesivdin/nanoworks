@@ -271,7 +271,7 @@ from nanoworks.pseudos import (
     get_qe_pseudo_dir,
     read_upf_has_spin_orbit,
     resolve_qe_pseudopotentials,
-    resolve_qe_pseudo_options,
+    resolve_qe_input_pseudo_options,
     validate_qe_pseudo_workflow,
 )
 from nanoworks.occupations import (
@@ -428,9 +428,7 @@ class DFTConfig:
     # only XC_calc and SOC_calc; Nanoworks selects installed PseudoDojo UPFs.
     # GPAW uses its own PAW setup mechanism.
     Pseudo_family: str = 'pseudodojo'
-    Pseudo_xc: Optional[str] = None
     Pseudo_relativistic: str = 'scalar'
-    Pseudo_accuracy: str = 'standard'
     Pseudo_dir: Optional[str] = None
     Pseudopotentials: Optional[Dict[str, str]] = None
     Spin_calc: bool = False
@@ -741,39 +739,20 @@ class DFTConfig:
                 hybrid_stages,
             )
         self.Pseudo_family = str(self.Pseudo_family).strip().lower()
-        self.Pseudo_xc = None if self.Pseudo_xc is None else str(self.Pseudo_xc).strip().lower()
-        self.Pseudo_relativistic = str(
-            self.Pseudo_relativistic
-        ).strip().lower()
-        self.Pseudo_accuracy = str(self.Pseudo_accuracy).strip().lower()
-
-        for name in ('Pseudo_family', 'Pseudo_accuracy'):
-            if not getattr(self, name):
-                raise ValueError(f'{name} cannot be empty.')
-        if self.Pseudo_xc == '':
-            raise ValueError('Pseudo_xc cannot be empty.')
-
+        self.Pseudo_relativistic = str(self.Pseudo_relativistic).strip().lower()
+        if not self.Pseudo_family:
+            raise ValueError('Pseudo_family cannot be empty.')
         if self.Pseudo_relativistic not in ('scalar', 'full'):
-            raise ValueError(
-                "Pseudo_relativistic must be 'scalar' or 'full'."
-            )
+            raise ValueError("Pseudo_relativistic must be 'scalar' or 'full'.")
 
         if self.Engine == 'QE':
-            pseudo_options = resolve_qe_pseudo_options(
-                xc_calc=self.XC_calc,
-                spin_orbit=self.SOC_calc,
-                family=self.Pseudo_family,
-                xc=self.Pseudo_xc,
-                relativistic=self.Pseudo_relativistic,
-                accuracy=self.Pseudo_accuracy,
-            )
+            pseudo_options = resolve_qe_input_pseudo_options(self)
             self.Pseudo_family = pseudo_options['family']
-            self.Pseudo_xc = pseudo_options['xc']
+            self._pseudo_xc = pseudo_options['xc']
             self.Pseudo_relativistic = pseudo_options['relativistic']
-            self.Pseudo_accuracy = pseudo_options['accuracy']
             validate_qe_pseudo_workflow(self)
-        elif self.Pseudo_xc is None:
-            self.Pseudo_xc = 'pbe'
+        else:
+            self._pseudo_xc = 'pbe'
 
         if self.Engine == 'QE' and self.SOC_calc:
             # The shared QE pseudo resolver already selected 'full'.
@@ -865,14 +844,7 @@ class DFTConfig:
 def resolve_qe_pseudo_configuration(config, atoms):
     """Translate portable pseudopotential settings to QE resources."""
     validate_qe_pseudo_workflow(config)
-    options = resolve_qe_pseudo_options(
-        xc_calc=config.XC_calc,
-        spin_orbit=config.SOC_calc,
-        family=config.Pseudo_family,
-        xc=config.Pseudo_xc,
-        relativistic=config.Pseudo_relativistic,
-        accuracy=config.Pseudo_accuracy,
-    )
+    options = resolve_qe_input_pseudo_options(config)
     pseudo_dir = config.Pseudo_dir
     if pseudo_dir is None:
         pseudo_dir = get_qe_pseudo_dir(**options)
@@ -1535,9 +1507,8 @@ class dftsolve:
             width=config.Smearing_width,
         )
         self.Pseudo_family = config.Pseudo_family
-        self.Pseudo_xc = config.Pseudo_xc
+        self._pseudo_xc = config._pseudo_xc
         self.Pseudo_relativistic = config.Pseudo_relativistic
-        self.Pseudo_accuracy = config.Pseudo_accuracy
         self.Pseudo_dir = config.Pseudo_dir
         self.Pseudopotentials = config.Pseudopotentials
         self.Spin_calc = config.Spin_calc
@@ -1662,14 +1633,7 @@ class dftsolve:
     def _qe_pseudo_configuration(self):
         """Resolve the portable pseudopotential settings for QE."""
         validate_qe_pseudo_workflow(self)
-        options = resolve_qe_pseudo_options(
-            xc_calc=getattr(self, 'XC_calc', 'PBE'),
-            spin_orbit=getattr(self, 'SOC_calc', False),
-            family=getattr(self, 'Pseudo_family', None),
-            xc=getattr(self, 'Pseudo_xc', None),
-            relativistic=getattr(self, 'Pseudo_relativistic', None),
-            accuracy=getattr(self, 'Pseudo_accuracy', None),
-        )
+        options = resolve_qe_input_pseudo_options(self)
         pseudo_dir = getattr(self, 'Pseudo_dir', None)
         if pseudo_dir is None:
             pseudo_dir = get_qe_pseudo_dir(**options)
@@ -1842,7 +1806,7 @@ class dftsolve:
         try:
             self.engine.validate_qe_xc(
                 self.XC_calc,
-                pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+                pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
                 allow_hybrid=True,
             )
         except ValueError as exc:
@@ -2018,7 +1982,7 @@ class dftsolve:
                     magnetic_moments=magnetic_moments,
                     hubbard_u=self.Hubbard_U,
                     xc_calc=self.XC_calc,
-                    pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+                    pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
                     exx_fraction=self.XC_exx_fraction,
                     omega=self.XC_omega,
                     occupation=self.Occupation,
@@ -2099,7 +2063,7 @@ class dftsolve:
                     magnetic_moments=magnetic_moments,
                     hubbard_u=self.Hubbard_U,
                     xc_calc=self.XC_calc,
-                    pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+                    pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
                     exx_fraction=self.XC_exx_fraction,
                     omega=self.XC_omega,
                     occupation=self.Occupation,
@@ -2488,7 +2452,7 @@ class dftsolve:
             magnetic_moments=magnetic_moments,
             hubbard_u=self.Hubbard_U,
             xc_calc=self.XC_calc,
-            pseudo_xc=self.Pseudo_xc,
+            pseudo_xc=self._pseudo_xc,
             exx_fraction=self.XC_exx_fraction,
             omega=self.XC_omega,
             occupation=self.Occupation,
@@ -3453,7 +3417,7 @@ class dftsolve:
         try:
             validated_xc = self.engine.validate_qe_xc(
                 self.XC_calc,
-                pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+                pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
                 allow_hybrid=True,
             )
         except ValueError as exc:
@@ -3608,7 +3572,7 @@ class dftsolve:
                     magnetic_moments=magnetic_moments,
                     hubbard_u=self.Hubbard_U,
                     xc_calc=self.XC_calc,
-                    pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+                    pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
                     exx_fraction=self.XC_exx_fraction,
                     omega=self.XC_omega,
                     occupation=dos_occupation,
@@ -3755,7 +3719,7 @@ class dftsolve:
                     magnetic_moments=magnetic_moments,
                     hubbard_u=self.Hubbard_U,
                     xc_calc=self.XC_calc,
-                    pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+                    pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
                     exx_fraction=self.XC_exx_fraction,
                     omega=self.XC_omega,
                     occupation=dos_occupation,
@@ -4287,7 +4251,7 @@ class dftsolve:
         try:
             validated_xc = self.engine.validate_qe_xc(
                 self.XC_calc,
-                pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+                pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
                 allow_hybrid=True,
             )
         except ValueError as exc:
@@ -4463,7 +4427,7 @@ class dftsolve:
                         magnetic_moments=magnetic_moments,
                         hubbard_u=self.Hubbard_U,
                         xc_calc=self.XC_calc,
-                        pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+                        pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
                         exx_fraction=self.XC_exx_fraction,
                         omega=self.XC_omega,
                         occupation=self.Occupation,
@@ -4524,7 +4488,7 @@ class dftsolve:
                     magnetic_moments=magnetic_moments,
                     hubbard_u=self.Hubbard_U,
                     xc_calc=self.XC_calc,
-                    pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+                    pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
                     exx_fraction=self.XC_exx_fraction,
                     omega=self.XC_omega,
                     occupation=self.Occupation,
@@ -5468,7 +5432,7 @@ class dftsolve:
         """Generate QE pseudo-valence electron-density Cube files."""
         self.engine.validate_qe_xc(
             self.XC_calc,
-            pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+            pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
             allow_hybrid=True,
         )
 
@@ -5782,7 +5746,7 @@ class dftsolve:
 
         self.engine.validate_qe_xc(
             self.XC_calc,
-            pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+            pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
         )
 
         state_dir = Path(
@@ -6218,7 +6182,7 @@ class dftsolve:
 
         self.engine.validate_qe_xc(
             self.XC_calc,
-            pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+            pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
         )
 
         state_dir = Path(
@@ -6310,7 +6274,7 @@ class dftsolve:
             magnetic_moments=magnetic_moments,
             hubbard_u=self.Hubbard_U,
             xc_calc=self.XC_calc,
-            pseudo_xc=getattr(self, 'Pseudo_xc', 'pbe'),
+            pseudo_xc=getattr(self, '_pseudo_xc', 'pbe'),
             exx_fraction=self.XC_exx_fraction,
             omega=self.XC_omega,
             occupation=optical_engine_occupation(self),
@@ -7718,7 +7682,7 @@ def prepare_qe_dry_run(
     engine = load_engine_module('QE')
     validated_xc = engine.validate_qe_xc(
         config.XC_calc,
-        pseudo_xc=config.Pseudo_xc,
+        pseudo_xc=config._pseudo_xc,
         allow_hybrid=True,
     )
     hybrid = str(validated_xc).strip().lower() in {
@@ -7912,7 +7876,7 @@ def prepare_qe_dry_run(
         'magnetic_moments': magnetic_moments,
         'hubbard_u': config.Hubbard_U,
         'xc_calc': config.XC_calc,
-        'pseudo_xc': config.Pseudo_xc,
+        'pseudo_xc': config._pseudo_xc,
         'exx_fraction': config.XC_exx_fraction,
         'omega': config.XC_omega,
         'exx_kpoint_density': config.EXX_kpoint_density,

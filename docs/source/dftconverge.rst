@@ -185,6 +185,12 @@ resolves the managed scalar-relativistic PBE PseudoDojo set from
 ``~/.nanoworks/pseudos/qe/``. PBE, HSE03, HSE06 and PBE0 QE
 calculations all use the managed PBE pseudopotential reference.
 
+The pseudopotential XC reference and standard managed table are derived
+internally. ``Pseudo_xc`` and ``Pseudo_accuracy`` are no longer input keywords.
+For JTH PAW, select ``Pseudo_family='jth'``; ``XC_calc='LDA'`` selects its
+LDA-PW table. Explicit custom LDA UPFs also derive their reference from
+``XC_calc='LDA'`` without requiring a managed family change.
+
 The fully-relativistic set is installed as well, but ``dftconverge``
 does not implement SOC and rejects ``SOC_calc = True``. Merely
 selecting fully-relativistic UPFs does not enable SOC.

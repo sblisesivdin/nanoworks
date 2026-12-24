@@ -360,8 +360,8 @@ The example does not imply convergence at 600 eV or this k-point density.
      - Default or inherited choice
    * - ``Mode``, ``XC_calc``
      - PW and PBE.
-   * - ``Pseudo_*``, ``Pseudo_dir``, ``Pseudopotentials``
-     - Installed PseudoDojo files selected from XC and SOC.
+   * - ``Pseudo_family``, ``Pseudo_relativistic``, ``Pseudo_dir``, ``Pseudopotentials``
+     - Installed standard PseudoDojo files selected from XC and SOC; JTH PAW is opt-in.
    * - ``SCF_accuracy``, ``Electronic_solver``
      - Normal electronic convergence and the engine's default solver.
    * - ``Occupation_scheme``, ``Smearing_width``
@@ -401,6 +401,12 @@ started when ``Band_calc=False``. GPAW SOC projected bands remain unsupported.
    should use an empty list. Store reusable but inactive groups under a
    private Python name such as ``_projections`` and assign
    ``Projections = _projections`` only when wanted.
+
+   ``Pseudo_xc`` and ``Pseudo_accuracy`` have also been removed from DFT and
+   convergence inputs. Delete these assignments; ``XC_calc`` and
+   ``Pseudo_family`` select the supported reference and standard table.
+   Existing explicit UPF files remain selectable through ``Pseudo_dir`` and
+   ``Pseudopotentials``. No dataset family is changed during this resolution.
 
 .. _dftsolve-paw-input:
 

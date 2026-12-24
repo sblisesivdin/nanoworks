@@ -52,7 +52,7 @@ class TestPseudopotentials(unittest.TestCase):
             dict(expected, relativistic='full'),
         )
 
-    def test_explicit_advanced_pseudo_settings_are_not_removed(self):
+    def test_resource_resolver_preserves_internal_table_controls(self):
         settings = resolve_qe_pseudo_options(
             xc_calc='PBE', family=' Custom ', xc=' PBE ',
             relativistic='FULL', accuracy=' Precise ',

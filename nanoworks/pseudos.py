@@ -83,9 +83,9 @@ def resolve_qe_pseudo_options(
     the *calculation* uses HSE03, HSE06, or PBE0. These are distinct
     concepts: selecting a hybrid does not imply hybrid-generated UPFs.
 
-    Explicit settings remain accepted for advanced/legacy workflows.
-    Ordinary inputs only need XC_calc and SOC_calc. JTH is opt-in through
-    Pseudo_family and also supplies the LDA-PW reference.
+    Public inputs derive the XC reference and standard table automatically.
+    The xc/accuracy arguments remain internal resource-resolver controls.
+    JTH is opt-in through Pseudo_family and also supplies the LDA-PW reference.
     """
     # Lazy import avoids a module cycle: QE reads UPF helpers from here.
     from nanoworks.engine.qe import resolve_qe_xc_settings
@@ -111,8 +111,8 @@ def resolve_qe_pseudo_options(
 
     for name, value in (
         ('Pseudo_family', family),
-        ('Pseudo_xc', xc),
-        ('Pseudo_accuracy', accuracy),
+        ('pseudopotential XC reference', xc),
+        ('dataset accuracy', accuracy),
     ):
         if not value:
             raise ValueError(f'{name} cannot be empty.')
@@ -134,7 +134,7 @@ def resolve_qe_pseudo_options(
             raise ValueError('JTH v2.0 supplies scalar-relativistic PAW datasets only; '
                              'SOC_calc/full requires fully relativistic PseudoDojo NC datasets.')
         if accuracy != 'standard':
-            raise ValueError("JTH supports Pseudo_accuracy='standard' only.")
+            raise ValueError("JTH supplies the standard dataset table only.")
 
     return {
         'family': family,
@@ -142,6 +142,26 @@ def resolve_qe_pseudo_options(
         'relativistic': relativistic,
         'accuracy': accuracy,
     }
+
+
+def resolve_qe_input_pseudo_options(config):
+    """Derive resource options from public physical settings only."""
+    def setting(name, default=None):
+        return config.get(name, default) if isinstance(config, dict) else getattr(config, name, default)
+
+    xc_calc = setting('XC_calc', 'PBE')
+    calculation_name = xc_calc.get('name') if isinstance(xc_calc, dict) else xc_calc
+    calculation_name = str(calculation_name).strip().lower().replace('-', '').replace('_', '')
+    # External LDA files do not require selecting the managed JTH family.
+    reference = ('lda' if setting('Pseudopotentials') is not None
+                 and calculation_name in ('lda', 'ldapw', 'pw') else None)
+    return resolve_qe_pseudo_options(
+        xc_calc=xc_calc,
+        spin_orbit=setting('SOC_calc', False),
+        family=setting('Pseudo_family'),
+        xc=reference,
+        relativistic=setting('Pseudo_relativistic'),
+    )
 
 
 def validate_qe_pseudo_workflow(config):

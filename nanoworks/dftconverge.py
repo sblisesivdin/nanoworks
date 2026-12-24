@@ -37,7 +37,7 @@ from nanoworks.engine import resolve_initial_magnetic_moments, validate_gpaw_mpi
 from nanoworks.occupations import resolve_engine_occupation
 from nanoworks.cutoffs import validate_cutoff_settings
 from nanoworks.pseudos import (
-    DEFAULT_PSEUDO_FAMILY, resolve_qe_pseudo_options, validate_qe_pseudo_workflow,
+    DEFAULT_PSEUDO_FAMILY, resolve_qe_input_pseudo_options, validate_qe_pseudo_workflow,
 )
 from nanoworks.citations import append_citations
 from nanoworks.dft_citations import completed_static_components
@@ -384,8 +384,18 @@ def _validate_ground_kpoint_settings(config):
             raise ValueError(key + ' must be a positive integer.')
 
 
+def _validate_derived_pseudo_keywords(config):
+    removed = sorted({'Pseudo_xc', 'Pseudo_accuracy'}.intersection(config))
+    if removed:
+        raise ValueError(
+            'Pseudopotential XC and managed table are selected automatically '
+            'from XC_calc and Pseudo_family. Remove: ' + ', '.join(removed)
+        )
+
+
 def validate_convergence_config(config, plan):
     """Validate execution settings without reading atoms or DFT engines."""
+    _validate_derived_pseudo_keywords(config)
     if 'Occupation' in config:
         raise ValueError(
             'Occupation is no longer supported; use Occupation_scheme '
@@ -399,8 +409,8 @@ def validate_convergence_config(config, plan):
     if legacy_pseudo_keys:
         raise ValueError(
             'Engine-prefixed pseudopotential keywords are no longer '
-            'supported. Use Pseudo_family, Pseudo_xc, '
-            'Pseudo_relativistic, Pseudo_accuracy, Pseudo_dir, and '
+            'supported. Use XC_calc, Pseudo_family, Pseudo_relativistic, '
+            'Pseudo_dir, and '
             'Pseudopotentials. Found: '
             + ', '.join(legacy_pseudo_keys)
         )
@@ -555,13 +565,7 @@ def validate_convergence_config(config, plan):
 
     if plan.engine == 'QE':
         validate_qe_pseudo_workflow(config)
-        resolve_qe_pseudo_options(
-            xc_calc=config.get('XC_calc', 'PBE'),
-            family=config.get('Pseudo_family'),
-            xc=config.get('Pseudo_xc'),
-            relativistic=config.get('Pseudo_relativistic'),
-            accuracy=config.get('Pseudo_accuracy'),
-        )
+        resolve_qe_input_pseudo_options(config)
 
     if not isinstance(config.get('Convergence_plot', True), bool):
         raise TypeError('Convergence_plot must be a boolean.')
@@ -594,6 +598,7 @@ def _build_kpoint_settings(config):
 
 def _build_static_energy_settings(config, atoms, engine):
     """Translate shared dftsolve-style settings for convergence runs."""
+    _validate_derived_pseudo_keywords(config)
     spinpol = bool(config.get('Spin_calc', False))
     magnetic_moments = None
 
@@ -631,12 +636,8 @@ def _build_static_energy_settings(config, atoms, engine):
         ),
         'xc_calc': xc_calc,
         'pseudo_xc': (
-            resolve_qe_pseudo_options(
-                xc_calc=xc_calc,
-                family=config.get('Pseudo_family'),
-                xc=config.get('Pseudo_xc'),
-            )['xc'] if engine == 'QE'
-            else config.get('Pseudo_xc', 'pbe')
+            resolve_qe_input_pseudo_options(dict(config, XC_calc=xc_calc))['xc']
+            if engine == 'QE' else 'pbe'
         ),
         'exx_fraction': (
             None if hybrid_settings is None
@@ -676,6 +677,7 @@ def _build_backend(
     pseudo_resolver=None,
 ):
     """Construct the selected backend without importing unused engines."""
+    _validate_derived_pseudo_keywords(config)
     if plan.engine == 'GPAW':
         return backend_loader('GPAW')
 
@@ -689,13 +691,7 @@ def _build_backend(
         pseudo_dir_getter = get_qe_pseudo_dir
         pseudo_resolver = resolve_qe_pseudopotentials
 
-    pseudo_options = resolve_qe_pseudo_options(
-        xc_calc=config.get('XC_calc', 'PBE'),
-        family=config.get('Pseudo_family'),
-        xc=config.get('Pseudo_xc'),
-        relativistic=config.get('Pseudo_relativistic'),
-        accuracy=config.get('Pseudo_accuracy'),
-    )
+    pseudo_options = resolve_qe_input_pseudo_options(config)
     pseudo_dir = config.get('Pseudo_dir')
     if pseudo_dir is None:
         pseudo_dir = pseudo_dir_getter(**pseudo_options)

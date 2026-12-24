@@ -138,7 +138,7 @@ class TestQEFiniteDisplacements(unittest.TestCase):
             SCF_max_steps=None, SCF_mixing=None, Electronic_solver='default',
             Ground_num_of_bands=20, Wavefunction_cutoff=500, Phonon_PW_cutoff=None,
             Density_cutoff_ratio=4, Gamma=True, Ground_gamma=None, Total_charge=1,
-            Hubbard_U={'Ni-3d': 6.0}, XC_calc='PBE', Pseudo_xc='pbe',
+            Hubbard_U={'Ni-3d': 6.0}, XC_calc='PBE', _pseudo_xc='pbe',
             Electrostatic_boundary='periodic', Electrostatic_normal_axis='z',
             Dipole_correction=False, vdW_calc='None', Phonon_path='GX', Phonon_npoints=5,
             Phonon_qpts_x=2, Phonon_qpts_y=2, Phonon_qpts_z=2,

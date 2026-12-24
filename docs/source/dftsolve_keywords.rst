@@ -2066,21 +2066,11 @@ recommendation. Pseudopotential family changes require a new ground state.
 
     Pseudo_family = 'jth'  # Optional; omit to keep PseudoDojo NC.
 
-.. describe:: Pseudo_xc
-
-    :Type: ``string`` or ``None``
-    :Default: ``None`` (inferred from XC and dataset family)
-
-    This is the XC reference of a **pseudopotential**, not the functional
-    used in the electronic calculation. Nanoworks derives it from the
-    supported ``XC_calc`` and managed library; both PBE and supported QE
-    hybrid calculations use PBE UPFs. JTH LDA-PW calculations use ``lda``.
-    An explicit reference incompatible with ``XC_calc`` is rejected.
-    Do not set this keyword in ordinary input files.
-
-.. code-block:: python
-
-    # Advanced/legacy only: Pseudo_xc = 'pbe'
+The pseudopotential XC reference and managed table are resolved internally.
+PBE and the supported QE hybrids use PBE reference datasets; JTH with
+``XC_calc='LDA'`` uses its LDA-PW table. Managed installations use the
+``standard`` table without a separate accuracy choice. Neither setting needs
+to be repeated in the input or in a ``dftconverge`` configuration.
 
 .. describe:: Pseudo_relativistic
 
@@ -2099,15 +2089,6 @@ recommendation. Pseudopotential family changes require a new ground state.
 .. code-block:: python
 
     Pseudo_relativistic = 'full'
-
-.. describe:: Pseudo_accuracy
-
-    :Type: ``string``
-    :Default: ``standard``
-
-    Accuracy/table variant within the pseudopotential library. The managed QE
-    installation supplies ``standard`` tables for PseudoDojo and JTH.
-    JTH's optional alternate datasets are not selected automatically.
 
 .. describe:: Pseudo_dir
 

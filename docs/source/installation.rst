@@ -163,7 +163,8 @@ Select JTH in a QE input with one line:
 
 ``XC_calc='PBE'`` (the QE default) selects the PBE table. ``XC_calc='LDA'``
 selects LDA-PW and writes QE's ``input_dft='PW'`` (PW92, not PZ).
-No ``Pseudo_xc``, path or UPF filenames are needed. The same selection works
+The dataset XC reference is inferred; no path or UPF filenames are needed.
+The same selection works
 with ``dftconverge``. Omitting ``Pseudo_family`` always selects PseudoDojo NC,
 even when JTH is installed; the plain installation command still installs
 PseudoDojo's scalar- and fully-relativistic PBE sets.

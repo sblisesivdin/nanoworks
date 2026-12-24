@@ -85,12 +85,12 @@ class TestJTHPseudos(unittest.TestCase):
             self.assertFalse(any('_sp' in f for f in manifest['files'].values()))
             config = DFTConfig(Engine='QE', Pseudo_family='jth', XC_calc=xc.upper())
             directory, files = resolve_qe_pseudo_configuration(config, self.atoms)
-            self.assertEqual(config.Pseudo_xc, xc)
+            self.assertEqual(config._pseudo_xc, xc)
             self.assertEqual(directory, result[xc]['directory'])
             self.assertEqual(set(files), {'Si'})
         default = DFTConfig(Engine='QE')
         self.assertEqual(default.Pseudo_family, 'pseudodojo')
-        self.assertEqual(default.Pseudo_xc, 'pbe')
+        self.assertEqual(default._pseudo_xc, 'pbe')
         # Having JTH installed must not trigger an automatic fallback to PAW.
         with self.assertRaisesRegex(FileNotFoundError, 'pseudodojo'):
             resolve_qe_pseudo_configuration(default, self.atoms)

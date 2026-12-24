@@ -88,7 +88,7 @@ class TestDFTConvergeCLI(unittest.TestCase):
         self.assertEqual(settings['pseudo_xc'], 'pbe')
         self.assertEqual(settings['xc_calc'], 'HSE06')
 
-    def test_qe_backend_preserves_legacy_explicit_pseudo_selection(self):
+    def test_qe_backend_preserves_explicit_custom_pseudo_files(self):
         atoms = Atoms('Si', positions=[[0.0, 0.0, 0.0]])
         backend_loader = Mock()
         pseudo_dir = Mock()
@@ -98,9 +98,7 @@ class TestDFTConvergeCLI(unittest.TestCase):
             {
                 'XC_calc': 'PBE',
                 'Pseudo_family': 'pseudodojo',
-                'Pseudo_xc': 'pbe',
                 'Pseudo_relativistic': 'full',
-                'Pseudo_accuracy': 'standard',
                 'Pseudo_dir': '/custom',
                 'Pseudopotentials': {'Si': 'my_Si.upf'},
             },
@@ -118,6 +116,32 @@ class TestDFTConvergeCLI(unittest.TestCase):
             pseudo_dir='/custom',
             executable='pw.x',
         )
+
+    def test_custom_lda_reference_is_shared_by_convergence_settings_and_backend(self):
+        config = {'XC_calc': 'LDA', 'Pseudo_dir': '/custom',
+                  'Pseudopotentials': {'Si': 'Si-LDA.upf'}}
+        atoms = Atoms('Si', cell=[5, 5, 5], pbc=True)
+        settings = dftconverge._build_static_energy_settings(config, atoms, 'QE')
+        self.assertEqual(settings['pseudo_xc'], 'lda')
+        loader = Mock()
+        dftconverge._build_backend(config, Mock(engine='QE'), atoms, backend_loader=loader)
+        self.assertEqual(loader.call_args.kwargs['pseudopotentials'], {'Si': 'Si-LDA.upf'})
+        self.assertEqual(loader.call_args.kwargs['pseudo_dir'], '/custom')
+
+    def test_removed_pseudo_controls_fail_before_backend_loading(self):
+        atoms = Atoms('Si', cell=[5, 5, 5], pbc=True)
+        for key, value in (('Pseudo_xc', 'pbe'), ('Pseudo_accuracy', 'standard')):
+            config = {key: value}
+            with self.subTest(keyword=key):
+                with self.assertRaisesRegex(ValueError, 'selected automatically.*Remove: ' + key):
+                    dftconverge.validate_convergence_config(config, Mock(engine='QE'))
+                with self.assertRaisesRegex(ValueError, 'selected automatically'):
+                    dftconverge._build_static_energy_settings(config, atoms, 'QE')
+                loader = Mock()
+                with self.assertRaisesRegex(ValueError, 'selected automatically'):
+                    dftconverge._build_backend(config, Mock(engine='QE'), atoms,
+                                              backend_loader=loader)
+                loader.assert_not_called()
 
     def test_check_prints_ordered_plan(self):
         with tempfile.TemporaryDirectory() as temp_dir:

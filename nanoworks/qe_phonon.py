@@ -116,7 +116,7 @@ def prepare_force_plan(config, atoms, struct, pseudo_dir, pseudopotentials):
 
     if getattr(config, 'SOC_calc', False) or getattr(config, 'Mode', 'PW') != 'PW':
         raise NotImplementedError('QE finite-displacement phonons require PW mode without SOC.')
-    qe.validate_qe_xc(config.XC_calc, pseudo_xc=config.Pseudo_xc)
+    qe.validate_qe_xc(config.XC_calc, pseudo_xc=config._pseudo_xc)
 
     struct = str(Path(struct).expanduser().resolve())
     moments = None
@@ -181,7 +181,7 @@ def prepare_force_plan(config, atoms, struct, pseudo_dir, pseudopotentials):
             kpoint_size=mesh, gamma=config.Gamma if config.Ground_gamma is None else config.Ground_gamma,
             total_charge=config.Total_charge * multiplier, nbands=nbands,
             spinpol=config.Spin_calc, magnetic_moments=cell.magnetic_moments,
-            hubbard_u=config.Hubbard_U, xc_calc=config.XC_calc, pseudo_xc=config.Pseudo_xc,
+            hubbard_u=config.Hubbard_U, xc_calc=config.XC_calc, pseudo_xc=config._pseudo_xc,
             occupations=occupation['occupations'], smearing=occupation['smearing'],
             width_ev=occupation['width_ev'], calculate_forces=True, nosym=True,
             electrostatic_boundary=config.Electrostatic_boundary,

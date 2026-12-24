@@ -178,15 +178,20 @@ class TestAutoInputs(unittest.TestCase):
         self.assertTrue(loaded.Projections)
         self.assertEqual(loaded.Projections, config.Projections)
 
-    def test_removed_projection_flag_is_rejected_in_inputs_and_overrides(self):
-        from nanoworks.dftsolve import parse_dft_overrides
+    def test_removed_keywords_are_rejected_in_inputs_and_overrides(self):
+        from nanoworks.dftsolve import DFTConfig, parse_dft_overrides
 
         path = self.root / 'legacy.py'
-        path.write_text("Band_calc = True\nProjected_band_plot = False\n", encoding='utf-8')
-        with self.assertRaisesRegex(ValueError, 'Unknown dftsolve keyword.*Projected_band_plot'):
-            struct_from_file(path, None, create_output=False, report_structure=False)
-        with self.assertRaisesRegex(ValueError, 'Unknown dftsolve keyword.*Projected_band_plot'):
-            parse_dft_overrides(['Projected_band_plot=True'])
+        removed = {'Projected_band_plot': False, 'Pseudo_xc': 'pbe',
+                   'Pseudo_accuracy': 'standard'}
+        for keyword, value in removed.items():
+            with self.subTest(keyword=keyword):
+                self.assertNotIn(keyword, DFTConfig.__dataclass_fields__)
+                path.write_text(f"Band_calc = True\n{keyword} = {value!r}\n", encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'Unknown dftsolve keyword.*' + keyword):
+                    struct_from_file(path, None, create_output=False, report_structure=False)
+                with self.assertRaisesRegex(ValueError, 'Unknown dftsolve keyword.*' + keyword):
+                    parse_dft_overrides([f'{keyword}={value!r}'])
 
     def test_explicit_default_overrides_are_retained_once_and_arrays_are_literals(self):
         overrides = {'Engine': 'QE', 'DOS_calc': False, 'Gamma': True,
