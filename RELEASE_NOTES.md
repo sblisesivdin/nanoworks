@@ -2,6 +2,8 @@
 
 ### Version 27.2.0rc0 - Development (unreleased)
 
+- Limit numerical threads before loading libraries so dftsolve without -p uses one CPU core, like -p 1; retain one thread per MPI process with -p N.
+
 - Remove redundant Pseudo_xc and Pseudo_accuracy input controls; infer the reference from XC and use the managed standard table in DFT and convergence workflows.
 
 - Remove Projected_band_plot; a nonempty Projections list selects projected bands and an empty list selects plain bands.

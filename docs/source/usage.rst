@@ -115,6 +115,12 @@ the number of processes requested by the ``-p`` argument.
 The GPAW restart message indicates the transition to MPI, not a resumed
 calculation. The initial structure summary is shown only once per invocation.
 
+Running ``dftsolve`` directly without ``-p`` uses one process and one
+numerical thread, matching the CPU usage of ``-p 1``. With ``-p N``, each
+of the N MPI processes uses one numerical thread. Nanoworks sets the
+OpenMP/BLAS thread limits before loading the numerical libraries; no
+environment-variable prefix is needed in the command.
+
 QE inputs use ``disk_io='medium'`` to keep multi-k-point wavefunctions on
 disk during the calculation, ``mixing_ndim=4`` for the density history, and
 ``diago_david_ndim=2`` for Davidson diagonalization. These internal execution
@@ -591,7 +597,7 @@ the same validation used for direct command-line options.
 * -i, --input: Path to the python input file defining calculation parameters.
 * -e, --energy: (Optional) Measure energy consumption (Intel CPUs only).
 * -v, --version: Version information.
-* -p, --parallel: Number of cores to run in parallel
+* -p, --parallel: Number of MPI processes (default: 1), with one numerical thread per process.
 * -a, --auto: Auto mode. Automatically generate input parameters based on geometry.
 * --check: Validate the workflow and dependencies without starting calculations.
 * --json: Print ``--check`` results as machine-readable JSON.

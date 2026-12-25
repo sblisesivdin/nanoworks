@@ -13,7 +13,7 @@ More information: $ dftsolve -h
 
 Description = f'''
  Usage:
- $ dftsolve -p <corenumbers> <args>
+ $ dftsolve [-p <corenumbers>] <args>
 '''
 
 import sys
@@ -30,6 +30,17 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+
+# Apply before NumPy/ASE imports so a direct run also uses one numerical
+# thread per process. Setting these only during MPI launch is too late for
+# the initial Python process and skips calculations without -p entirely.
+for _thread_variable in (
+    'OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS',
+    'VECLIB_MAXIMUM_THREADS', 'NUMEXPR_NUM_THREADS',
+):
+    os.environ[_thread_variable] = '1'
+os.environ['OMP_DYNAMIC'] = 'FALSE'
+
 
 def log_energy_consumption(meter, struct_name, engine):
     """
@@ -9184,7 +9195,7 @@ def main():
     parser.add_argument("-e", "--energy", dest="energymeas", action='store_true', help='Measure energy consumption using pyRAPL')
     parser.add_argument('-E', '--engine', help='Override the input engine (GPAW or QE)')
     parser.add_argument('-s', '--set', dest='overrides', action='append', metavar='KEYWORD=VALUE', help='Override an input keyword; repeat for multiple values')
-    parser.add_argument("-p", "--parallel", dest="parallel", type=int, help="Number of cores to run in parallel")
+    parser.add_argument("-p", "--parallel", dest="parallel", type=int, help="Number of MPI processes (default: 1), with one numerical thread per process")
     parser.add_argument("--check", dest="check", action='store_true', help="Validate the selected workflow without running calculations")
     parser.add_argument("--json", dest="json", action='store_true', help="Print --check results as machine-readable JSON")
     parser.add_argument("--dry-run", dest="dry_run", action='store_true', help="Write QE inputs and an execution plan without running calculations")
